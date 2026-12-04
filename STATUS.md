@@ -70,6 +70,13 @@ cloud tier and then timed out. Three fixes, mirrored iOS + Android:
   now a real JSON parse (`HardwareTools.parseSmsArgs`, unit tested) and `Uri.fromParts`.
   The original SMS failure itself wasn't in any reachable log, so this fixes the known bug,
   not necessarily what was seen.
+- **Tool instructions (follow-up, same day):** the tool block never said when *not* to use a
+  tool, and on the iPhone "The capital of France" / "Capital of New York" triggered tool
+  calls (the second one's follow-up model call never returned — app relaunched 2 min later).
+  Both platforms' tool block now says to answer general knowledge directly and use tools only
+  for live device data, phone actions or exact computation. iPhone re-test (deep links): three
+  capital questions → no tool call, ~1 s each; "What is my battery level?" → `get_battery`.
+  iOS now writes each tool call (name, args) and result to the app debug log.
 - **Verified:** iOS `AIiOSTests` 59/59 (incl. parity both ways), Android 42/42 JVM tests,
   `assembleDebug` + androidTest APK build; new iOS build installed on the iPhone. **Not yet
   verified on a device:** the fallback and SMS fixes (needs a real prompt on the phone).

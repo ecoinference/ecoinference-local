@@ -22,6 +22,14 @@ object ToolRegistry {
         if (tools.isEmpty()) return ""
         return buildString {
             appendLine("You have access to tools. When you need real-time or device information, call a tool.")
+            // Mirrors iOS ToolDefinition.buildSystemPromptBlock(): without this the
+            // small model reached for tools on "Capital of New York" (iPhone, 2026-12-03).
+            appendLine("Answer general-knowledge questions (facts, definitions, history, geography, science, " +
+                "explanations, everyday advice) directly from your own knowledge — do NOT call a tool for them. " +
+                "Example: \"What is the capital of France?\" → answer \"Paris\" with no tool call.")
+            appendLine("Only call a tool when the request needs something you cannot know yourself: live data from " +
+                "this device (location, battery, sun or moon times here), an action on the phone (map, SMS, " +
+                "torch, SOS), or exact computation, statistics or a chart.")
             appendLine("To call a tool you MUST use this EXACT format — valid JSON only, no other syntax:")
             appendLine("<tool_call>{\"name\":\"tool_name\",\"args\":{\"param\":\"value\"}}</tool_call>")
             appendLine("After calling a tool, wait for <tool_result> before writing your final answer.")
