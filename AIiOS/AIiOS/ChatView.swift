@@ -625,6 +625,7 @@ struct ChatView: View {
                         break
                     }
                     chatLog.info("  tool call iter=\(iteration) name=\(toolCall.toolName)")
+                    dlog("tool call iter=\(iteration) name=\(toolCall.toolName) args=\(toolCall.args) for prompt=\(text.prefix(60))")
 
                     // Show any text the model emitted before the <tool_call> tag
                     let preamble = toolCall.textBefore
@@ -653,6 +654,7 @@ struct ChatView: View {
                         pendingChart = img
                     }
                     chatLog.info("  tool result: \(toolResultText.prefix(80))")
+                    dlog("tool result name=\(toolCall.toolName): \(toolResultText.prefix(120))")
 
                     // Update tool bubble with result summary — the human-facing
                     // display text, not the raw model-facing JSON (see

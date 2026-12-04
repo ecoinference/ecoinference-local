@@ -58,6 +58,12 @@ final class ToolRegistry {
 
         var buf = """
 You have access to device hardware tools.
+Answer general-knowledge questions (facts, definitions, history, geography, science, explanations, \
+everyday advice) directly from your own knowledge — do NOT call a tool for them. \
+Example: "What is the capital of France?" → answer "Paris" with no tool call.
+Only call a tool when the request needs something you cannot know yourself: live data from this \
+device (location, battery, sun or moon times here), an action on the phone (map, SMS, torch, SOS), \
+or exact computation, statistics or a chart.
 When you need to use a tool, output EXACTLY one line in this format and nothing else — then wait for the result before continuing:
 <tool_call>{"name":"TOOL_NAME","args":{...}}</tool_call>
 IMPORTANT: The entire tool_call must be valid JSON on a single line. \
