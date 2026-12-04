@@ -22,6 +22,7 @@
 		2A1C6826AC6E35910349AFAA /* libStreamProxy.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 81C59C58E5D7AF904C6B2B41 /* libStreamProxy.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		33DAF480D857839E6CAA6045 /* AIiOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B4277F3BF566C0EC2CA34F1 /* AIiOSApp.swift */; };
 		38F993C6B2E110E71BDE5A55 /* AgentLoopTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 245CCBC0A19BDE2D9A85ED4A /* AgentLoopTests.swift */; };
+		3A0A1FE087EA11156B1FFDE3 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8B7B40BE196B9DC33D949DC0 /* Foundation.framework */; };
 		3E7714B6C626998CB64DA56E /* InferenceMessage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761B7BD7D80F1ED1E8E1F7BD /* InferenceMessage.swift */; };
 		3F74C00E1F8F12D12830EDBB /* libGemmaModelConstraintProvider.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5E9CD06AFBE1150EE283F162 /* libGemmaModelConstraintProvider.xcframework */; };
 		43FEDF55368F0B3667480B79 /* Python.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 00484D7D7A20D3FAC92E1567 /* Python.xcframework */; };
@@ -30,6 +31,7 @@
 		4D8E90EE2FE0A9EA00C8594A /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = 4D8E90ED2FE0A9EA00C8594A /* FirebaseAuth */; };
 		4D8E90F02FE0A9F900C8594A /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = 4D8E90EF2FE0A9F900C8594A /* FirebaseFirestore */; };
 		4D8E90F22FE0AA0C00C8594A /* FirebaseStorage in Frameworks */ = {isa = PBXBuildFile; productRef = 4D8E90F12FE0AA0C00C8594A /* FirebaseStorage */; };
+		514DEA83F195DA1984D04AA7 /* corpus.jsonl in Resources */ = {isa = PBXBuildFile; fileRef = F268351B408534230D406A1B /* corpus.jsonl */; };
 		64E3F7C8134673ACA7644190 /* EmbeddedPython.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8844BE75CE9F7CEB7E8DD17F /* EmbeddedPython.swift */; };
 		684F677333F44AAB60DE5903 /* LocationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23521B3F2ED10C8615DAE214 /* LocationService.swift */; };
 		6D42D6A98C3C923E74E8650E /* Python.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 00484D7D7A20D3FAC92E1567 /* Python.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
@@ -62,11 +64,6 @@
 		A2130000000000000000AA01 /* RouterModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1130000000000000000AA01 /* RouterModels.swift */; };
 		A2140000000000000000AA01 /* RuleEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1140000000000000000AA01 /* RuleEngine.swift */; };
 		A2150000000000000000AA01 /* RouterFactExtractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1150000000000000000AA01 /* RouterFactExtractor.swift */; };
-		B1010000000000000000CC01 /* RouterCorpusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000CC01 /* RouterCorpusTests.swift */; };
-		B1020000000000000000CC02 /* RouterFactExtractorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000CC02 /* RouterFactExtractorTests.swift */; };
-		B1030000000000000000CC03 /* RuleEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1140000000000000000AA01 /* RuleEngine.swift */; };
-		B1040000000000000000CC04 /* RouterFactExtractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1150000000000000000AA01 /* RouterFactExtractor.swift */; };
-		B1050000000000000000CC05 /* RouterModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1130000000000000000AA01 /* RouterModels.swift */; };
 		A2160000000000000000AA01 /* RouterService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1160000000000000000AA01 /* RouterService.swift */; };
 		A2170000000000000000AA01 /* default_router_rules.json in Resources */ = {isa = PBXBuildFile; fileRef = A1170000000000000000AA01 /* default_router_rules.json */; };
 		A2180000000000000000AA01 /* FirebaseRemoteConfig in Frameworks */ = {isa = PBXBuildFile; productRef = A1180000000000000000AA01 /* FirebaseRemoteConfig */; };
@@ -87,6 +84,11 @@
 		A93B2AFBB1007B0C4857C8DA /* libLiteRtLm.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 7E42818491234BF49436D57E /* libLiteRtLm.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		AC5D1F325965EA8232E17904 /* AgentLoop.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADC649D8C9041D42CFA1757A /* AgentLoop.swift */; };
 		AFD97C1F00ABA0454B76B043 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A5C3A369A04C20CF3DA3BF8 /* AppState.swift */; };
+		B1010000000000000000CC01 /* RouterCorpusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000CC01 /* RouterCorpusTests.swift */; };
+		B1020000000000000000CC02 /* RouterFactExtractorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000CC02 /* RouterFactExtractorTests.swift */; };
+		B1030000000000000000CC03 /* RuleEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1140000000000000000AA01 /* RuleEngine.swift */; };
+		B1040000000000000000CC04 /* RouterFactExtractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1150000000000000000AA01 /* RouterFactExtractor.swift */; };
+		B1050000000000000000CC05 /* RouterModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1130000000000000000AA01 /* RouterModels.swift */; };
 		B21FAACC6B077D1B118EEF00 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8B7B40BE196B9DC33D949DC0 /* Foundation.framework */; };
 		B2C58B73B788995F85E0BDD8 /* PythonCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDD5FAF636339EAFE648372D /* PythonCommand.swift */; };
 		BB891A2300001111AABBCCDD /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = CC891A2300001111AABBCCDD /* GoogleService-Info.plist */; };
@@ -97,11 +99,22 @@
 		EA663200CFB9C922C636B592 /* ChartTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6352949B2B9DDDEDD4D897A /* ChartTools.swift */; };
 		EA7F2EEBEDF990AE8CEF6E97 /* PhotoSaver.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF1A2E1373D3FB835B02004B /* PhotoSaver.swift */; };
 		EBA520D8558A635F24094287 /* libGemmaModelConstraintProvider.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 5E9CD06AFBE1150EE283F162 /* libGemmaModelConstraintProvider.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		EFDCC101DD65D881080CE07C /* RouterOnDeviceCorpusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3509550CE516E82BE633FBBE /* RouterOnDeviceCorpusTests.swift */; };
 		F156A24AF12C27D2DA0D314F /* AstralTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = B75AE0BAE9B9E03FD8C8113E /* AstralTools.swift */; };
 		F38B25B916AB30E791F08022 /* MathTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C7FFBBADD4F233987049D14 /* MathTools.swift */; };
 		F6E58BF203EA637F2E1D31E5 /* ToolResultTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EF1A06F03C725871B1CFC37 /* ToolResultTests.swift */; };
 		FDB6F613C3ED4E6A85E6AFB9 /* QrCodeTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C7367025489435C90892709 /* QrCodeTools.swift */; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		DF5D073DFC2424DE27D4277D /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A426503E2376294FDAF6D6FA /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 3B57DDEBD1296F4DD6772352;
+			remoteInfo = AIiOS;
+		};
+/* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
 		2187E11F6CFD30A935B54744 /* Embed Frameworks */ = {
@@ -129,6 +142,7 @@
 		0C7367025489435C90892709 /* QrCodeTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QrCodeTools.swift; sourceTree = "<group>"; };
 		0EF1A06F03C725871B1CFC37 /* ToolResultTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ToolResultTests.swift; sourceTree = "<group>"; };
 		0FADADA2AC8ABE44CAD962C8 /* ImageEditTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageEditTools.swift; sourceTree = "<group>"; };
+		182C84680DF266A99650A8BF /* AIiOSDeviceTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AIiOSDeviceTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		1F450324EDA0CD88E1982110 /* PythonRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PythonRunner.swift; sourceTree = "<group>"; };
 		23521B3F2ED10C8615DAE214 /* LocationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationService.swift; sourceTree = "<group>"; };
 		245CCBC0A19BDE2D9A85ED4A /* AgentLoopTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AgentLoopTests.swift; sourceTree = "<group>"; };
@@ -137,6 +151,7 @@
 		2B8182CC361FE092D2F8709D /* EcoTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EcoTheme.swift; sourceTree = "<group>"; };
 		2FB6ADFDFEC6994B5A0CD941 /* InferenceService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InferenceService.swift; sourceTree = "<group>"; };
 		317AD08BD60E54967FB94A71 /* SettingsService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsService.swift; sourceTree = "<group>"; };
+		3509550CE516E82BE633FBBE /* RouterOnDeviceCorpusTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RouterOnDeviceCorpusTests.swift; sourceTree = "<group>"; };
 		3B4277F3BF566C0EC2CA34F1 /* AIiOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIiOSApp.swift; sourceTree = "<group>"; };
 		50206C46F81F7553590E4A1A /* Local.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Local.xcconfig; sourceTree = "<group>"; };
 		55C40CB6CA27A90F0DD2CA2A /* PythonGIL.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PythonGIL.swift; sourceTree = "<group>"; };
@@ -173,26 +188,6 @@
 		A1150000000000000000AA01 /* RouterFactExtractor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouterFactExtractor.swift; sourceTree = "<group>"; };
 		A1160000000000000000AA01 /* RouterService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouterService.swift; sourceTree = "<group>"; };
 		A1170000000000000000AA01 /* default_router_rules.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = default_router_rules.json; sourceTree = "<group>"; };
-		AC39CF38328F273C28DCECD0 /* ToolResult.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolResult.swift; sourceTree = "<group>"; };
-		AC4253C7FDDE8165B54B1AC7 /* ToolDefinition.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolDefinition.swift; sourceTree = "<group>"; };
-		ACFB2917A419EA15F57507C3 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
-		ADC649D8C9041D42CFA1757A /* AgentLoop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentLoop.swift; sourceTree = "<group>"; };
-		AF1A2E1373D3FB835B02004B /* PhotoSaver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoSaver.swift; sourceTree = "<group>"; };
-		B75AE0BAE9B9E03FD8C8113E /* AstralTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AstralTools.swift; sourceTree = "<group>"; };
-		B95FC43E646AD692045D6B0F /* ImageStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageStore.swift; sourceTree = "<group>"; };
-		BABDAD50B9218431BBD5D0AD /* ChatView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatView.swift; sourceTree = "<group>"; };
-		C6352949B2B9DDDEDD4D897A /* ChartTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChartTools.swift; sourceTree = "<group>"; };
-		CC891A2300001111AABBCCDD /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
-		CDD5FAF636339EAFE648372D /* PythonCommand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PythonCommand.swift; sourceTree = "<group>"; };
-		D0C6EDAF298E444F8C336F62 /* B2Service.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = B2Service.swift; sourceTree = "<group>"; };
-		DF4421B40D4D7723A6080397 /* PythonTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PythonTools.swift; sourceTree = "<group>"; };
-		F5757F96D605803F0D991C8D /* DownloadService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadService.swift; sourceTree = "<group>"; };
-		F8F30C2E93722C6645941BA9 /* EcoInference.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = EcoInference.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		F9C96CB8C4CD2914FD79F0AC /* libLiteRtMetalAccelerator.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = libLiteRtMetalAccelerator.xcframework; path = Frameworks/libLiteRtMetalAccelerator.xcframework; sourceTree = "<group>"; };
-		FDA0060B41B5BC1A612164CF /* AIiOS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = AIiOS.entitlements; sourceTree = "<group>"; };
-		FE83DFFB718980F1B010B3C5 /* PythonCommandTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PythonCommandTests.swift; sourceTree = "<group>"; };
-		B1000000000000000000CC01 /* RouterCorpusTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RouterCorpusTests.swift; sourceTree = "<group>"; };
-		B1000000000000000000CC02 /* RouterFactExtractorTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RouterFactExtractorTests.swift; sourceTree = "<group>"; };
 		A1200000000000000000AA01 /* default_router_exemplars.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = default_router_exemplars.json; sourceTree = "<group>"; };
 		A1210000000000000000AA01 /* NeedleEmbedder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NeedleEmbedder.swift; sourceTree = "<group>"; };
 		A1220000000000000000AA01 /* ExemplarScorer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExemplarScorer.swift; sourceTree = "<group>"; };
@@ -204,9 +199,38 @@
 		A1280000000000000000AA01 /* TierResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TierResolver.swift; sourceTree = "<group>"; };
 		A1290000000000000000AA01 /* TierResolverTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TierResolverTests.swift; sourceTree = "<group>"; };
 		A12A0000000000000000AA01 /* default_router_rules_v3.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = default_router_rules_v3.json; sourceTree = "<group>"; };
+		AC39CF38328F273C28DCECD0 /* ToolResult.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolResult.swift; sourceTree = "<group>"; };
+		AC4253C7FDDE8165B54B1AC7 /* ToolDefinition.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolDefinition.swift; sourceTree = "<group>"; };
+		ACFB2917A419EA15F57507C3 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		ADC649D8C9041D42CFA1757A /* AgentLoop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentLoop.swift; sourceTree = "<group>"; };
+		AF1A2E1373D3FB835B02004B /* PhotoSaver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoSaver.swift; sourceTree = "<group>"; };
+		B1000000000000000000CC01 /* RouterCorpusTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RouterCorpusTests.swift; sourceTree = "<group>"; };
+		B1000000000000000000CC02 /* RouterFactExtractorTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RouterFactExtractorTests.swift; sourceTree = "<group>"; };
+		B75AE0BAE9B9E03FD8C8113E /* AstralTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AstralTools.swift; sourceTree = "<group>"; };
+		B95FC43E646AD692045D6B0F /* ImageStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageStore.swift; sourceTree = "<group>"; };
+		BABDAD50B9218431BBD5D0AD /* ChatView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatView.swift; sourceTree = "<group>"; };
+		C6352949B2B9DDDEDD4D897A /* ChartTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChartTools.swift; sourceTree = "<group>"; };
+		CC891A2300001111AABBCCDD /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
+		CDD5FAF636339EAFE648372D /* PythonCommand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PythonCommand.swift; sourceTree = "<group>"; };
+		D0C6EDAF298E444F8C336F62 /* B2Service.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = B2Service.swift; sourceTree = "<group>"; };
+		DF4421B40D4D7723A6080397 /* PythonTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PythonTools.swift; sourceTree = "<group>"; };
+		F268351B408534230D406A1B /* corpus.jsonl */ = {isa = PBXFileReference; includeInIndex = 1; name = corpus.jsonl; path = ../../tests/router/corpus.jsonl; sourceTree = "<group>"; };
+		F5757F96D605803F0D991C8D /* DownloadService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadService.swift; sourceTree = "<group>"; };
+		F8F30C2E93722C6645941BA9 /* EcoInference.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = EcoInference.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F9C96CB8C4CD2914FD79F0AC /* libLiteRtMetalAccelerator.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = libLiteRtMetalAccelerator.xcframework; path = Frameworks/libLiteRtMetalAccelerator.xcframework; sourceTree = "<group>"; };
+		FDA0060B41B5BC1A612164CF /* AIiOS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = AIiOS.entitlements; sourceTree = "<group>"; };
+		FE83DFFB718980F1B010B3C5 /* PythonCommandTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PythonCommandTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		1FABE88C9EAD931E6000C22B /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3A0A1FE087EA11156B1FFDE3 /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		6E5ECDFDFF4A43087DCB1B0A /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -249,6 +273,16 @@
 				AC39CF38328F273C28DCECD0 /* ToolResult.swift */,
 			);
 			path = Tools;
+			sourceTree = "<group>";
+		};
+		18EA794582C7B9CB808B15AD /* AIiOSDeviceTests */ = {
+			isa = PBXGroup;
+			children = (
+				3509550CE516E82BE633FBBE /* RouterOnDeviceCorpusTests.swift */,
+				F268351B408534230D406A1B /* corpus.jsonl */,
+			);
+			name = AIiOSDeviceTests;
+			path = AIiOSDeviceTests;
 			sourceTree = "<group>";
 		};
 		202D7DB7AC6390FA0AB48BD5 /* AIiOS */ = {
@@ -299,6 +333,7 @@
 			children = (
 				F8F30C2E93722C6645941BA9 /* EcoInference.app */,
 				0912544B9EE3F29BE038F06A /* AIiOSTests.xctest */,
+				182C84680DF266A99650A8BF /* AIiOSDeviceTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -403,6 +438,7 @@
 				D43134CB4495D3C731AC267F /* Frameworks */,
 				519339993754C1F257EC9139 /* Products */,
 				D9DE5077F123BC2E24E1B614 /* AIiOSTests */,
+				18EA794582C7B9CB808B15AD /* AIiOSDeviceTests */,
 			);
 			sourceTree = "<group>";
 		};
@@ -452,6 +488,24 @@
 			productReference = F8F30C2E93722C6645941BA9 /* EcoInference.app */;
 			productType = "com.apple.product-type.application";
 		};
+		C8F9361D2347B799CC9DFE1F /* AIiOSDeviceTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 2657FD3D6AB6DE290592A579 /* Build configuration list for PBXNativeTarget "AIiOSDeviceTests" */;
+			buildPhases = (
+				D029CC4EF9750CA893F51863 /* Sources */,
+				1FABE88C9EAD931E6000C22B /* Frameworks */,
+				262EDD153F7EB78929019217 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				453B91A57F76CAAE2A8DAEDC /* PBXTargetDependency */,
+			);
+			name = AIiOSDeviceTests;
+			productName = AIiOSDeviceTests;
+			productReference = 182C84680DF266A99650A8BF /* AIiOSDeviceTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -464,6 +518,9 @@
 					3B57DDEBD1296F4DD6772352 = {
 						DevelopmentTeam = 65P94N4JDC;
 						ProvisioningStyle = Automatic;
+					};
+					C8F9361D2347B799CC9DFE1F = {
+						TestTargetID = 3B57DDEBD1296F4DD6772352;
 					};
 				};
 			};
@@ -487,11 +544,20 @@
 			targets = (
 				3B57DDEBD1296F4DD6772352 /* AIiOS */,
 				1DDD18D8F12666C6031F24A4 /* AIiOSTests */,
+				C8F9361D2347B799CC9DFE1F /* AIiOSDeviceTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		262EDD153F7EB78929019217 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				514DEA83F195DA1984D04AA7 /* corpus.jsonl in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		F236B3F0B3C75035512CFF07 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -622,7 +688,24 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D029CC4EF9750CA893F51863 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				EFDCC101DD65D881080CE07C /* RouterOnDeviceCorpusTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		453B91A57F76CAAE2A8DAEDC /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = AIiOS;
+			target = 3B57DDEBD1296F4DD6772352 /* AIiOS */;
+			targetProxy = DF5D073DFC2424DE27D4277D /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		0782DA190DEFFFE2DE228057 /* Release */ = {
@@ -713,7 +796,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = ai.ecoinference.eiapp;
+				PRODUCT_BUNDLE_IDENTIFIER = "ai.ecoinference.eiapp$(EI_BUNDLE_ID_SUFFIX)";
 				PRODUCT_NAME = EcoInference;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -739,12 +822,30 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = ai.ecoinference.eiapp;
+				PRODUCT_BUNDLE_IDENTIFIER = "ai.ecoinference.eiapp$(EI_BUNDLE_ID_SUFFIX)";
 				PRODUCT_NAME = EcoInference;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
+		};
+		48F8FC095C207E7611E06B76 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 65P94N4JDC;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "ai.ecoinference.eiapp$(EI_BUNDLE_ID_SUFFIX).devicetests";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/EcoInference.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/EcoInference";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
 		};
 		8A0E8B491377A44C5AFA8246 /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -757,6 +858,23 @@
 				PRODUCT_BUNDLE_IDENTIFIER = ai.ecoinference.eiapp.tests;
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		CCBD1E424BB98D60964753F5 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 65P94N4JDC;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "ai.ecoinference.eiapp$(EI_BUNDLE_ID_SUFFIX).devicetests";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/EcoInference.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/EcoInference";
 			};
 			name = Debug;
 		};
@@ -859,6 +977,15 @@
 			buildConfigurations = (
 				E6F344A706225106EC236D4D /* Release */,
 				8A0E8B491377A44C5AFA8246 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		2657FD3D6AB6DE290592A579 /* Build configuration list for PBXNativeTarget "AIiOSDeviceTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				48F8FC095C207E7611E06B76 /* Release */,
+				CCBD1E424BB98D60964753F5 /* Debug */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

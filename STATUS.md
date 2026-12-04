@@ -13,7 +13,7 @@ may have landed from another machine. After finishing meaningful work, update th
 section below, commit, and push, so the next session (on any machine) starts from an accurate
 picture. Keep entries short and factual — this is a status board, not a design doc.
 
-Last updated: 2026-10-21, from the macOS/mobile machine.
+Last updated: 2026-12-03, from the macOS/mobile machine.
 
 **Companion docs.** This file is *what happened and when*. Two others cover *why things are
 the way they are* — read them before touching inference, tool calling, theming or device
@@ -31,6 +31,25 @@ work:
 ---
 
 ## Mobile (iOS + Android)
+
+### 2026-12-03 — Needle 3 on a real iPhone: first iOS device run + on-device corpus test
+
+On branch `feat/tier-resolver`. First time the iOS app ran on hardware (iPhone 15 Pro,
+iOS 27.2), and the iOS mirror of Android's on-device corpus test.
+
+- **Engine on device:** `engine ready, dim=3072` ~0.3 s after launch; `exemplar config v1
+  applied: 42 vectors` ~0.55 s later — matches the Xiaomi run.
+- **`AIiOSDeviceTests`** (new target, hosted in the app — `RouterOnDeviceCorpusTests.swift`,
+  corpus bundled as a resource) — same corpus, same v2 rules, same metrics as Android's
+  `RouterOnDeviceCorpusTest`. Result: **0 labeled regressions; 13/15 known_miss converted
+  (tuning split 9/11, so holdout 4/4); embed latency min 15.9 / median 20.0 / max 221.1 ms**
+  (max is likely first-call warm-up). Matches the Mac-side 13/15 GO record on hardware.
+  Existing `AIiOSTests` unchanged: 53/53 green on the iOS 27.2 simulator.
+- **Signing:** this Mac's Xcode account currently has only a Personal Team, not `65P94N4JDC`
+  — the run used `DEVELOPMENT_TEAM=<personal> EI_BUNDLE_ID_SUFFIX=.personal` (new, empty by
+  default; see DEVICE_TESTING.md). Fix the account before a release build.
+- **Still owed:** real-device network-silence check (both platforms); the Android on-device
+  run.
 
 ### 2026-10-21 — three-tier routing: TierResolver + rules v3 + three-tier corpus (pure code, both platforms green)
 
