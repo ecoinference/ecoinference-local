@@ -9,93 +9,138 @@ struct ProfileView: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                Section {
-                    HStack(spacing: 16) {
-                        AvatarView(urlString: profileService.profile?.avatarURL, size: 60)
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(profileService.profile?.displayName ?? "—")
-                                .font(.headline)
-                            Text("@\(profileService.profile?.username ?? "")")
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    .padding(.vertical, 8)
-                }
-
-                if let bio = profileService.profile?.bio, !bio.isEmpty {
-                    Section("Bio") {
-                        Text(bio)
-                    }
-                }
-
-                Section("Account") {
-                    LabeledContent("Email") {
-                        Text(authService.email ?? "")
-                            .foregroundStyle(.secondary)
-                    }
-                    if let phone = profileService.profile?.phoneNumber, !phone.isEmpty {
-                        LabeledContent("Phone") {
-                            Text(phone).foregroundStyle(.secondary)
-                        }
-                    }
-                }
-
-                let total    = settings.lifetimeLocalCount + settings.lifetimeCloudCount
-                let pct      = total > 0 ? Int(Double(settings.lifetimeLocalCount) / Double(total) * 100) : 0
-                let shareText = """
-                    🌿 \(settings.lifetimeLocalCount) of \(total) questions answered on-device (\(pct)%)
-                    via EcoInference — local-first AI
-                    """
-
-                Section("Impact") {
-                    LabeledContent("On-device responses") {
-                        Text("\(settings.lifetimeLocalCount)")
-                            .foregroundStyle(EcoColors.green)
-                            .fontWeight(.semibold)
-                    }
-                    LabeledContent("Cloud responses") {
-                        Text("\(settings.lifetimeCloudCount)")
-                            .foregroundStyle(.secondary)
-                    }
-                    if total > 0 {
-                        LabeledContent("On-device rate") {
-                            Text("\(pct)%")
-                                .foregroundStyle(pct >= 80 ? EcoColors.green : .primary)
-                                .fontWeight(.semibold)
-                        }
-                        ShareLink(item: shareText) {
-                            Label("Share my stats", systemImage: "square.and.arrow.up")
-                        }
-                    }
-                }
-
-                Section {
-                    Button(role: .destructive) {
-                        showSignOutAlert = true
-                    } label: {
-                        Label("Sign Out", systemImage: "rectangle.portrait.and.arrow.right")
-                    }
+            Group {
+                if authService.currentUser != nil {
+                    signedInList
+                } else {
+                    localOnlyList
                 }
             }
             .navigationTitle("Profile")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Edit") { showEdit = true }
+        }
+    }
+
+    /// Local-only mode: no account, so no profile — the impact stats are stored
+    /// on-device and still shown. Mirrors Android ProfileScreen's local-only branch.
+    private var localOnlyList: some View {
+        List {
+            Section {
+                HStack(spacing: 16) {
+                    AvatarView(urlString: nil, size: 60)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Using EcoInference without an account")
+                            .font(.headline)
+                        Text("Chat, model downloads and on-device AI all work without signing in. An account adds a profile.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .padding(.vertical, 8)
+            }
+
+            impactSection
+
+            Section {
+                Button {
+                    authService.showSignIn()
+                } label: {
+                    Label("Sign In or Create Account", systemImage: "person.crop.circle.badge.plus")
                 }
             }
-            .sheet(isPresented: $showEdit) {
-                EditProfileView()
-                    .environmentObject(authService)
-            }
-            .alert("Sign Out", isPresented: $showSignOutAlert) {
-                Button("Sign Out", role: .destructive) {
-                    try? authService.signOut()
+        }
+    }
+
+    private var signedInList: some View {
+        List {
+            Section {
+                HStack(spacing: 16) {
+                    AvatarView(urlString: profileService.profile?.avatarURL, size: 60)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(profileService.profile?.displayName ?? "—")
+                            .font(.headline)
+                        Text("@\(profileService.profile?.username ?? "")")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
                 }
-                Button("Cancel", role: .cancel) {}
-            } message: {
-                Text("Are you sure you want to sign out?")
+                .padding(.vertical, 8)
+            }
+
+            if let bio = profileService.profile?.bio, !bio.isEmpty {
+                Section("Bio") {
+                    Text(bio)
+                }
+            }
+
+            Section("Account") {
+                LabeledContent("Email") {
+                    Text(authService.email ?? "")
+                        .foregroundStyle(.secondary)
+                }
+                if let phone = profileService.profile?.phoneNumber, !phone.isEmpty {
+                    LabeledContent("Phone") {
+                        Text(phone).foregroundStyle(.secondary)
+                    }
+                }
+            }
+
+            impactSection
+
+            Section {
+                Button(role: .destructive) {
+                    showSignOutAlert = true
+                } label: {
+                    Label("Sign Out", systemImage: "rectangle.portrait.and.arrow.right")
+                }
+            }
+        }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Edit") { showEdit = true }
+            }
+        }
+        .sheet(isPresented: $showEdit) {
+            EditProfileView()
+                .environmentObject(authService)
+        }
+        .alert("Sign Out", isPresented: $showSignOutAlert) {
+            Button("Sign Out", role: .destructive) {
+                try? authService.signOut()
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Are you sure you want to sign out?")
+        }
+    }
+
+    @ViewBuilder
+    private var impactSection: some View {
+        let total    = settings.lifetimeLocalCount + settings.lifetimeCloudCount
+        let pct      = total > 0 ? Int(Double(settings.lifetimeLocalCount) / Double(total) * 100) : 0
+        let shareText = """
+            🌿 \(settings.lifetimeLocalCount) of \(total) questions answered on-device (\(pct)%)
+            via EcoInference — local-first AI
+            """
+
+        Section("Impact") {
+            LabeledContent("On-device responses") {
+                Text("\(settings.lifetimeLocalCount)")
+                    .foregroundStyle(EcoColors.green)
+                    .fontWeight(.semibold)
+            }
+            LabeledContent("Cloud responses") {
+                Text("\(settings.lifetimeCloudCount)")
+                    .foregroundStyle(.secondary)
+            }
+            if total > 0 {
+                LabeledContent("On-device rate") {
+                    Text("\(pct)%")
+                        .foregroundStyle(pct >= 80 ? EcoColors.green : .primary)
+                        .fontWeight(.semibold)
+                }
+                ShareLink(item: shareText) {
+                    Label("Share my stats", systemImage: "square.and.arrow.up")
+                }
             }
         }
     }

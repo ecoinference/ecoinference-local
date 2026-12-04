@@ -1,12 +1,13 @@
 import SwiftUI
 
-/// Routes to SignInView or the main app depending on Firebase Auth state.
+/// Routes to SignInView or the main app: the main app when signed in OR when
+/// the user chose "Continue without an account" (local-only mode).
 struct AuthGateView: View {
     @EnvironmentObject private var authService: AuthService
 
     var body: some View {
         Group {
-            if authService.currentUser != nil {
+            if authService.canEnterApp {
                 RootView()
             } else {
                 SignInView()

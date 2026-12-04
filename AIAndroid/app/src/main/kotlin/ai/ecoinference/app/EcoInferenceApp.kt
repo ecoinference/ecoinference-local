@@ -6,6 +6,7 @@ import com.chaquo.python.Python
 import ai.ecoinference.app.inference.InferenceService
 import ai.ecoinference.app.router.NeedleEmbedder
 import ai.ecoinference.app.router.RouterService
+import ai.ecoinference.app.services.AuthService
 import ai.ecoinference.app.services.DownloadService
 import ai.ecoinference.app.services.SettingsService
 import ai.ecoinference.app.tools.AstralTools
@@ -28,6 +29,7 @@ class EcoInferenceApp : Application() {
             Python.start(AndroidPlatform(this))
         }
         // Pre-warm singletons
+        AuthService.init(this)
         SettingsService.getInstance(this)
         DownloadService.getInstance(this)
         InferenceService.getInstance(this)
