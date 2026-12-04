@@ -56,9 +56,12 @@ status). What remains, in order:
    labeled case constrains them.
 3. **Device gates before any release ships the Needle engine** (ROUTING.md §4 items):
    real-device network-silence verification (the Mac strings/lsof pass was clean, but the
-   formal gate is hardware); an iOS device run. No latency gate — Needle 3 is part of the app
-   on every device ([docs/ROUTING_THREE_TIER_DECISIONS.md](docs/ROUTING_THREE_TIER_DECISIONS.md) D8).
-4. **Run the on-device corpus test** — built 2026-10-23, deferred ("we will test later").
+   formal gate is hardware). The iOS device run is **done (2026-12-03)** — see STATUS.md. No
+   latency gate — Needle 3 is part of the app on every device
+   ([docs/ROUTING_THREE_TIER_DECISIONS.md](docs/ROUTING_THREE_TIER_DECISIONS.md) D8).
+4. **Run the Android on-device corpus test** — the iOS mirror (`AIiOSDeviceTests`) ran
+   2026-12-03 on an iPhone 15 Pro: 0 regressions, 13/15 known_miss converted, median 20 ms
+   (STATUS.md). Android: built 2026-10-23, still not run.
    `RouterOnDeviceCorpusTest` (androidTest) runs the 34-case corpus through the real Needle
    engine on an attached phone: reports known_miss conversion and per-prompt embed latency,
    hard-fails only on labeled regressions. Run from `AIAndroid/`:

@@ -141,12 +141,48 @@ profiles for already-registered ones. You need both flags:
 Doing the registration interactively in Xcode's GUI did **not** reliably propagate to what
 `xcodebuild` saw. The CLI flag combination is what actually worked.
 
+### Building without team 65P94N4JDC (Personal Team)
+
+If Xcode's signed-in account doesn't carry team `65P94N4JDC` ("No Account for Team"), a free
+Personal Team build works for testing — 7-day install, and the phone must trust the developer
+once (Settings → General → VPN & Device Management). The app's bundle ID belongs to the paid
+team, so append a suffix (empty by default; the app and the device-test bundle both use it —
+never override `PRODUCT_BUNDLE_IDENTIFIER` directly, it would give the test bundle the app's
+ID):
+
+```bash
+DEVELOPMENT_TEAM=<personal-team-id> EI_BUNDLE_ID_SUFFIX=.personal
+```
+
+### On-device router corpus test (real Needle engine)
+
+`AIiOSDeviceTests` is hosted in the app (unlike the standalone `AIiOSTests`), so the real
+Needle engine loads. Mirrors Android's `RouterOnDeviceCorpusTest`; the corpus is bundled as a
+resource because a physical device can't read the repo via `#filePath`.
+
+```bash
+xcodebuild test -project AIiOS.xcodeproj -scheme AIiOSDeviceTests \
+  -destination 'id=<device-id>' -allowProvisioningUpdates
+```
+
+The test bundle needs `TargetAttributes.TestTargetID` pointing at the app target; without it
+Xcode installs the bundle as a "root" and the device refuses it ("Root install style is not
+supported on this device").
+
 ### Getting logs off a device
 
-`idevicesyslog` and the legacy syslog relay **do not work** on modern iOS — Apple locked it
-down. Don't spend time on it again.
+**`os_log` / `Logger` lines (e.g. NeedleEmbedder's `engine ready`):** `idevicesyslog`
+(`brew install libimobiledevice`) **does** work again — verified 2026-12-03 on iOS 27.2,
+iPhone 15 Pro, `<Info>` level included. Stream *unfiltered* and grep: the `-p <process>`
+filter returned nothing. Launch-console (`devicectl … launch --console`) only shows stdout,
+not `Logger` output.
 
-Instead, the app redirects native stderr to a file (`AIiOSApp.swift`'s
+```bash
+idevicesyslog -u <device-id> > syslog.txt &   # then launch the app, then kill it
+grep -E "engine ready|exemplar config" syslog.txt
+```
+
+For native stderr, the app redirects native stderr to a file (`AIiOSApp.swift`'s
 `redirectNativeStderrToLog()` → `Documents/native_stderr.log`, truncated each launch). It also
 writes `ecoinference_debug.log` and `test_failures.log`. Pull them with:
 
