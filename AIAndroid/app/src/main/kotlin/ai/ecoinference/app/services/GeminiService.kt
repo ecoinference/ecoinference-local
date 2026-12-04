@@ -34,6 +34,25 @@ object GeminiService {
 
     private val json = Json { ignoreUnknownKeys = true; explicitNulls = false }
 
+    /** Stall timeout for router-chosen cloud turns. OkHttp's read timeout is
+     *  per-read (resets as bytes arrive), so this only fires when the
+     *  connection goes silent. Short because the caller falls back to the
+     *  on-device model. Mirrors iOS GeminiService.routedTimeoutSeconds. */
+    const val ROUTED_TIMEOUT_SECONDS = 15L
+
+    /** A few words for the "answered on-device instead" note. Mirrors iOS. */
+    fun shortReason(e: Throwable): String = when {
+        e is java.net.SocketTimeoutException || e is java.io.InterruptedIOException -> "timed out"
+        e is java.net.UnknownHostException -> "offline"
+        e is java.io.IOException -> "network error"
+        e is GeminiServiceException && e.message?.startsWith("No Gemini API key") == true -> "no Gemini API key set"
+        e is GeminiServiceException && e.message?.startsWith("Gemini API error") == true ->
+            "HTTP " + (e.message!!.removePrefix("Gemini API error ").substringBefore(":"))
+        e is GeminiServiceException && e.message?.contains("empty response") == true -> "empty response"
+        e is GeminiServiceException -> "unreadable response"
+        else -> "error"
+    }
+
     /** Non-streaming chat completion against Gemini. */
     suspend fun chat(
         messages: List<InferenceMessage>,
@@ -42,6 +61,7 @@ object GeminiService {
         model: String = DEFAULT_MODEL,
         maxTokens: Int = 2048,
         temperature: Float = 0.8f,
+        timeoutSeconds: Long = 60,
     ): String = withContext(Dispatchers.IO) {
         if (apiKey.isBlank()) {
             throw GeminiServiceException("No Gemini API key set. Add one in Settings → Cloud AI.")
@@ -63,7 +83,11 @@ object GeminiService {
             .post(requestJson.toRequestBody("application/json".toMediaType()))
             .build()
 
-        client.newCall(request).execute().use { response ->
+        val callClient = if (timeoutSeconds == 60L) client else client.newBuilder()
+            .connectTimeout(timeoutSeconds, TimeUnit.SECONDS)
+            .readTimeout(timeoutSeconds, TimeUnit.SECONDS)
+            .build()
+        callClient.newCall(request).execute().use { response ->
             val responseBody = response.body?.string().orEmpty()
             if (!response.isSuccessful) {
                 throw GeminiServiceException("Gemini API error ${response.code}: $responseBody")

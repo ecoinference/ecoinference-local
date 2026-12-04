@@ -52,11 +52,24 @@ object ExemplarScorer {
         exemplars: Map<String, List<FloatArray>>,
         thresholds: Map<String, Double>,
     ): Map<String, FactValue> {
-        val pv = if (mean != null) center(promptVec, mean) else promptVec
+        val best = maxScores(promptVec, mean, exemplars, thresholds.keys)
         return thresholds.mapValues { (cat, thr) ->
-            val best = exemplars[cat].orEmpty()
-                .maxOfOrNull { cosine(pv, it) } ?: -1.0
-            FactValue.BoolValue(best > thr)
+            FactValue.BoolValue((best[cat] ?: -1.0) > thr)
+        }
+    }
+
+    /** Per-category max cosine (centered) — the raw score [semanticFacts]
+     *  thresholds. Exposed so the on-device corpus test can dump scores for
+     *  threshold tuning. A category with no exemplars scores -1. */
+    fun maxScores(
+        promptVec: FloatArray,
+        mean: FloatArray?,
+        exemplars: Map<String, List<FloatArray>>,
+        categories: Collection<String>,
+    ): Map<String, Double> {
+        val pv = if (mean != null) center(promptVec, mean) else promptVec
+        return categories.associateWith { cat ->
+            exemplars[cat].orEmpty().maxOfOrNull { cosine(pv, it) } ?: -1.0
         }
     }
 }

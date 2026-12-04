@@ -59,7 +59,7 @@ final class RouterService: ObservableObject {
         // when the engine is available (docs/ROUTING.md §4). Nil on any
         // failure — keyword facts stand (fail open; routing never blocks chat).
         if let semantic = NeedleEmbedder.shared.semanticFacts(prompt: prompt) {
-            for (fact, value) in semantic { facts[fact] = value }
+            RouterFactExtractor.mergeSemantic(semantic, into: &facts)
         }
 
         let outcome = engine.decide(facts: facts, ruleSet: ruleSet)

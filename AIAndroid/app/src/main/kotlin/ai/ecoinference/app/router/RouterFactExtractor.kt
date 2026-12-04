@@ -26,7 +26,45 @@ object RouterFactExtractor {
             "mentionsSensitiveDomain" to FactValue.BoolValue(containsAny(lower, sensitiveDomainKeywords)),
             "requestsDeepReasoning"   to FactValue.BoolValue(containsAny(lower, deepReasoningKeywords)),
             "requestsCreativeWriting" to FactValue.BoolValue(containsAny(lower, creativeWritingKeywords)),
+            "hasRecencyCue"           to FactValue.BoolValue(hasRecencyCue(lower)),
         )
+    }
+
+    /**
+     * Merges Needle's semantic facts over the keyword facts (the embedder
+     * replaces the keyword-derived semantic facts when available — docs/
+     * ROUTING.md §4), with one guard: `mentionsCurrentEvents` stays true only
+     * if the prompt also has a recency cue. Everyday factual questions can
+     * score like news; without a time word they are answered on-device.
+     * `mentionsSensitiveDomain` is keyword OR semantic: the semantic threshold
+     * sits above how-to questions ("How do I update my iPhone?" 0.234), and
+     * the keyword list catches explicit ones that score low ("side effects
+     * of melatonin" 0.213).
+     * The single merge used by RouterService and both device tests. Mirrors iOS.
+     */
+    fun mergeSemantic(semantic: Map<String, FactValue>, facts: MutableMap<String, FactValue>) {
+        val keywordSensitive = facts["mentionsSensitiveDomain"] == FactValue.BoolValue(true)
+        facts.putAll(semantic)
+        if (keywordSensitive) facts["mentionsSensitiveDomain"] = FactValue.BoolValue(true)
+        if (facts["mentionsCurrentEvents"] == FactValue.BoolValue(true) &&
+            facts["hasRecencyCue"] != FactValue.BoolValue(true)) {
+            facts["mentionsCurrentEvents"] = FactValue.BoolValue(false)
+        }
+    }
+
+    /** Words are runs of letters/digits; everything else (punctuation,
+     *  apostrophes) separates them — "aujourd'hui" → "aujourd hui". */
+    fun hasRecencyCue(lower: String): Boolean {
+        val words = mutableListOf<String>()
+        val cur = StringBuilder()
+        for (ch in lower) {
+            if (ch.isLetterOrDigit()) cur.append(ch)
+            else if (cur.isNotEmpty()) { words += cur.toString(); cur.clear() }
+        }
+        if (cur.isNotEmpty()) words += cur.toString()
+        if (words.any { it in recencyWords }) return true
+        val joined = " " + words.joinToString(" ") + " "
+        return recencyPhrases.any { joined.contains(" $it ") }
     }
 
     // ── Keyword lists (tune here — keep in sync with iOS) ───────────────────
@@ -35,6 +73,27 @@ object RouterFactExtractor {
         "what's happening", "what happened today", "latest news", "current events",
         "this week's", "right now", "breaking news", "as of now", "what's new",
         "in the news", "recent news", "just announced", "happening now",
+    )
+
+    /** Time words that make a question about *now*. Needle's current-events
+     *  score alone may not send a prompt to the cloud (2026-12-03: "What is the
+     *  capital of England?" scored like news) — `mergeSemantic` requires one of
+     *  these too. Whole words / phrases only ("now" must not match "know").
+     *  Includes Spanish, French and German, which the corpus covers. Keep in sync with iOS. */
+    private val recencyWords = setOf(
+        "today", "tonight", "yesterday", "tomorrow", "latest", "recent", "recently",
+        "currently", "current", "now", "upcoming", "breaking", "news", "headlines", "update",
+        "updates", "newest", "ongoing", "hoy", "ayer", "mañana", "últimas", "último",
+        "última", "recientemente", "noticias", "actualmente", "ahora", "hier", "demain",
+        "dernières", "dernière", "dernier", "récemment", "nouvelles", "actualité",
+        "actualités", "maintenant", "heute", "gestern", "morgen", "neueste", "neuesten",
+        "aktuell", "aktuelle", "aktuellen", "nachrichten", "jetzt", "kürzlich",
+    )
+
+    private val recencyPhrases = listOf(
+        "this week", "this morning", "this afternoon", "this evening", "this month",
+        "this year", "this weekend", "last night", "last week", "last weekend", "so far",
+        "aujourd hui", "esta semana", "cette semaine", "diese woche",
     )
 
     private val sensitiveDomainKeywords = listOf(

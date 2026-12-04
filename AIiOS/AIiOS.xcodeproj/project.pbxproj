@@ -21,6 +21,7 @@
 		29893BDA19C01ABE2B57ECA7 /* EcoTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B8182CC361FE092D2F8709D /* EcoTheme.swift */; };
 		2A1C6826AC6E35910349AFAA /* libStreamProxy.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 81C59C58E5D7AF904C6B2B41 /* libStreamProxy.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		33DAF480D857839E6CAA6045 /* AIiOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B4277F3BF566C0EC2CA34F1 /* AIiOSApp.swift */; };
+		34B6417071A149BB1596E2E0 /* SmsURLTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC609D9D38BCE755E988355D /* SmsURLTests.swift */; };
 		38F993C6B2E110E71BDE5A55 /* AgentLoopTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 245CCBC0A19BDE2D9A85ED4A /* AgentLoopTests.swift */; };
 		3A0A1FE087EA11156B1FFDE3 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8B7B40BE196B9DC33D949DC0 /* Foundation.framework */; };
 		3E7714B6C626998CB64DA56E /* InferenceMessage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761B7BD7D80F1ED1E8E1F7BD /* InferenceMessage.swift */; };
@@ -28,6 +29,7 @@
 		43FEDF55368F0B3667480B79 /* Python.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 00484D7D7A20D3FAC92E1567 /* Python.xcframework */; };
 		4718B5169B2B8741B7010B70 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 82302E30D1D9900FA1613871 /* Assets.xcassets */; };
 		4847408AAADA7756673A42D8 /* DebugLogger.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F590FB8D3531E83DE497E7D /* DebugLogger.swift */; };
+		4D77FA86FB1679C3EF65D140 /* SmsURL.swift in Sources */ = {isa = PBXBuildFile; fileRef = E83CDDDB9458ECCDD428D2B6 /* SmsURL.swift */; };
 		4D8E90EE2FE0A9EA00C8594A /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = 4D8E90ED2FE0A9EA00C8594A /* FirebaseAuth */; };
 		4D8E90F02FE0A9F900C8594A /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = 4D8E90EF2FE0A9F900C8594A /* FirebaseFirestore */; };
 		4D8E90F22FE0AA0C00C8594A /* FirebaseStorage in Frameworks */ = {isa = PBXBuildFile; productRef = 4D8E90F12FE0AA0C00C8594A /* FirebaseStorage */; };
@@ -92,6 +94,7 @@
 		B21FAACC6B077D1B118EEF00 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8B7B40BE196B9DC33D949DC0 /* Foundation.framework */; };
 		B2C58B73B788995F85E0BDD8 /* PythonCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDD5FAF636339EAFE648372D /* PythonCommand.swift */; };
 		BB891A2300001111AABBCCDD /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = CC891A2300001111AABBCCDD /* GoogleService-Info.plist */; };
+		BFF4E2E24E38B54DC085337D /* SmsURL.swift in Sources */ = {isa = PBXBuildFile; fileRef = E83CDDDB9458ECCDD428D2B6 /* SmsURL.swift */; };
 		C76B26B888AD8FDB1CFA1ED0 /* libLiteRtMetalAccelerator.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = F9C96CB8C4CD2914FD79F0AC /* libLiteRtMetalAccelerator.xcframework */; };
 		D56FFC73B9997A1D38ADEB21 /* InferenceMessage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761B7BD7D80F1ED1E8E1F7BD /* InferenceMessage.swift */; };
 		DDCEBB06E9E03F2B3C1A9E33 /* InferenceService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2FB6ADFDFEC6994B5A0CD941 /* InferenceService.swift */; };
@@ -201,6 +204,7 @@
 		A12A0000000000000000AA01 /* default_router_rules_v3.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = default_router_rules_v3.json; sourceTree = "<group>"; };
 		AC39CF38328F273C28DCECD0 /* ToolResult.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolResult.swift; sourceTree = "<group>"; };
 		AC4253C7FDDE8165B54B1AC7 /* ToolDefinition.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolDefinition.swift; sourceTree = "<group>"; };
+		AC609D9D38BCE755E988355D /* SmsURLTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SmsURLTests.swift; sourceTree = "<group>"; };
 		ACFB2917A419EA15F57507C3 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		ADC649D8C9041D42CFA1757A /* AgentLoop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentLoop.swift; sourceTree = "<group>"; };
 		AF1A2E1373D3FB835B02004B /* PhotoSaver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoSaver.swift; sourceTree = "<group>"; };
@@ -214,6 +218,7 @@
 		CDD5FAF636339EAFE648372D /* PythonCommand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PythonCommand.swift; sourceTree = "<group>"; };
 		D0C6EDAF298E444F8C336F62 /* B2Service.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = B2Service.swift; sourceTree = "<group>"; };
 		DF4421B40D4D7723A6080397 /* PythonTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PythonTools.swift; sourceTree = "<group>"; };
+		E83CDDDB9458ECCDD428D2B6 /* SmsURL.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SmsURL.swift; sourceTree = "<group>"; };
 		F268351B408534230D406A1B /* corpus.jsonl */ = {isa = PBXFileReference; includeInIndex = 1; name = corpus.jsonl; path = ../../tests/router/corpus.jsonl; sourceTree = "<group>"; };
 		F5757F96D605803F0D991C8D /* DownloadService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadService.swift; sourceTree = "<group>"; };
 		F8F30C2E93722C6645941BA9 /* EcoInference.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = EcoInference.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -271,6 +276,7 @@
 				DF4421B40D4D7723A6080397 /* PythonTools.swift */,
 				0C7367025489435C90892709 /* QrCodeTools.swift */,
 				AC39CF38328F273C28DCECD0 /* ToolResult.swift */,
+				E83CDDDB9458ECCDD428D2B6 /* SmsURL.swift */,
 			);
 			path = Tools;
 			sourceTree = "<group>";
@@ -425,6 +431,7 @@
 				B1000000000000000000CC02 /* RouterFactExtractorTests.swift */,
 				A1270000000000000000AA01 /* ExemplarScorerTests.swift */,
 				A1290000000000000000AA01 /* TierResolverTests.swift */,
+				AC609D9D38BCE755E988355D /* SmsURLTests.swift */,
 			);
 			name = AIiOSTests;
 			path = AIiOSTests;
@@ -662,6 +669,7 @@
 				A5AB52E73D713C2E9075F2B4 /* ToolResult.swift in Sources */,
 				3E7714B6C626998CB64DA56E /* InferenceMessage.swift in Sources */,
 				17A4615EE0C6297E98EEE707 /* HelpView.swift in Sources */,
+				BFF4E2E24E38B54DC085337D /* SmsURL.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -685,6 +693,8 @@
 				A2270000000000000000AA01 /* ExemplarScorerTests.swift in Sources */,
 				A2290000000000000000AA01 /* TierResolver.swift in Sources */,
 				A22A0000000000000000AA01 /* TierResolverTests.swift in Sources */,
+				4D77FA86FB1679C3EF65D140 /* SmsURL.swift in Sources */,
+				34B6417071A149BB1596E2E0 /* SmsURLTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

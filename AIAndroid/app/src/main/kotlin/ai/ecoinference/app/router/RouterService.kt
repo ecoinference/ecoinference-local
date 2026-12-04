@@ -59,7 +59,7 @@ class RouterService private constructor(private val context: Context) {
         // Needle embedding facts replace the keyword-derived semantic facts
         // when the engine is available (docs/ROUTING.md §4). Null on any
         // failure — keyword facts stand (fail open; routing never blocks chat).
-        NeedleEmbedder.semanticFacts(prompt)?.let { facts.putAll(it) }
+        NeedleEmbedder.semanticFacts(prompt)?.let { RouterFactExtractor.mergeSemantic(it, facts) }
 
         val outcome = RuleEngine.decide(facts, ruleSet)
         val tier = if (outcome.decision == "cloud") RouterTier.CLOUD else RouterTier.LOCAL

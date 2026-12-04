@@ -14,6 +14,33 @@ final class GeminiService {
 
     private let session = URLSession.shared
 
+    /// Stall timeout for router-chosen cloud turns. URLRequest's timeout is an
+    /// idle timeout (resets on every byte), so this only fires when the
+    /// connection goes silent — Gemini normally starts answering within a few
+    /// seconds. Short because the caller falls back to the on-device model.
+    static let routedTimeoutSeconds: TimeInterval = 15
+
+    /// A few words for the "answered on-device instead" note.
+    static func shortReason(_ error: Error) -> String {
+        if let e = error as? GeminiServiceError {
+            switch e {
+            case .missingApiKey:         return "no Gemini API key set"
+            case .httpError(let c, _):   return "HTTP \(c)"
+            case .emptyResponse:         return "empty response"
+            case .decodingError:         return "unreadable response"
+            }
+        }
+        let ns = error as NSError
+        if ns.domain == NSURLErrorDomain {
+            switch ns.code {
+            case NSURLErrorTimedOut:                return "timed out"
+            case NSURLErrorNotConnectedToInternet:  return "offline"
+            default:                                return "network error"
+            }
+        }
+        return "error"
+    }
+
     enum GeminiServiceError: LocalizedError {
         case missingApiKey
         case httpError(Int, String)
@@ -40,7 +67,8 @@ final class GeminiService {
         systemPrompt: String? = nil,
         model:        String = GeminiService.defaultModel,
         maxTokens:    Int    = 2048,
-        temperature:  Float  = 0.8
+        temperature:  Float  = 0.8,
+        timeoutSeconds: TimeInterval = 60
     ) async throws -> String {
         let apiKey = SettingsService.shared.geminiApiKey
         guard !apiKey.isEmpty else { throw GeminiServiceError.missingApiKey }
@@ -49,7 +77,7 @@ final class GeminiService {
 
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
-        request.timeoutInterval = 60
+        request.timeoutInterval = timeoutSeconds
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         // Header (not query string) keeps the key out of URLs/logs.
         request.setValue(apiKey, forHTTPHeaderField: "x-goog-api-key")

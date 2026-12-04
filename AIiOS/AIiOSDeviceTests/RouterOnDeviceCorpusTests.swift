@@ -116,9 +116,16 @@ final class RouterOnDeviceCorpusTests: XCTestCase {
             let semantic = NeedleEmbedder.shared.semanticFacts(prompt: c.prompt)
             latencies.append(Double(DispatchTime.now().uptimeNanoseconds - t0) / 1_000_000)
             let sem = try XCTUnwrap(semantic, "\(c.id): semanticFacts nil with engine available")
-            facts.merge(sem) { _, new in new }
+            RouterFactExtractor.mergeSemantic(sem, into: &facts)
 
             let decision = RuleEngine().decide(facts: facts, ruleSet: ruleSet).decision
+
+            // Raw scores for threshold tuning — one parseable line per case.
+            if let scores = NeedleEmbedder.shared.semanticScores(prompt: c.prompt) {
+                let cols = scores.keys.sorted().map { "\($0)=\(String(format: "%.4f", scores[$0]!))" }
+                print("SCORE \(c.id) expect=\(c.expect) got=\(decision) " +
+                      "holdout=\(c.holdout) \(cols.joined(separator: " "))")
+            }
             if c.knownMiss {
                 misses += 1
                 if !c.holdout { missesTuning += 1 }

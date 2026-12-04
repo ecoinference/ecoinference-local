@@ -546,10 +546,21 @@ struct ChatView: View {
 
         if decision.tier == .cloud {
             sendToCloud(text: text, image: image, priorHistory: cloudHistory,
-                       targetId: assistantMsg.id, systemOverride: systemOverride)
+                       targetId: assistantMsg.id, systemOverride: systemOverride,
+                       turnIndex: turnIndex)
             return
         }
 
+        runLocal(text: text, image: image, systemOverride: systemOverride,
+                 targetId: assistantMsg.id, turnIndex: turnIndex)
+    }
+
+    /// The on-device generation path for one user turn — the assistant
+    /// placeholder `targetId` must already be in `messages` with
+    /// `streamingId`/`isGenerating` set. Called by `send()` for local-tier
+    /// turns and by `sendToCloud()` when the cloud call fails or stalls.
+    private func runLocal(text: String, image: UIImage?, systemOverride: String?,
+                          targetId: UUID, turnIndex: Int) {
         // ── Build inferenceHistory for this turn ──────────────────────────────
         if inferenceHistory.isEmpty {
             // First turn of the conversation: inject system prompt + tool block
@@ -592,7 +603,6 @@ struct ChatView: View {
 
         let historySnapshot = inferenceHistory
         let inference       = InferenceService.shared
-        let targetId        = assistantMsg.id
 
         inferTask = Task.detached(priority: .userInitiated) {
             var taskHistory     = historySnapshot
@@ -790,7 +800,9 @@ struct ChatView: View {
         image: UIImage?,
         priorHistory: [InferenceMessage],
         targetId: UUID,
-        systemOverride: String?
+        systemOverride: String?,
+        turnIndex: Int = 0,
+        fallbackToLocal: Bool = true
     ) {
         let imageData      = image?.jpegData(compressionQuality: 0.85)
         var cloudMessages  = priorHistory
@@ -800,8 +812,9 @@ struct ChatView: View {
         inferTask = Task.detached(priority: .userInitiated) {
             do {
                 let response = try await GeminiService.shared.chat(
-                    messages:     cloudMessages,
-                    systemPrompt: systemPrompt
+                    messages:       cloudMessages,
+                    systemPrompt:   systemPrompt,
+                    timeoutSeconds: GeminiService.routedTimeoutSeconds
                 )
                 chatLog.info("  cloud chat() chars=\(response.count)")
                 guard !Task.isCancelled else { return }
@@ -817,6 +830,33 @@ struct ChatView: View {
                 let detail  = "domain=\(nsError.domain) code=\(nsError.code) desc=\(error.localizedDescription)"
                 chatLog.error("  cloud chat() error: \(detail)")
                 print("[GeminiService] error: \(detail)")
+                let stopped = await MainActor.run { userRequestedStop }
+                if Task.isCancelled || stopped {
+                    await MainActor.run {
+                        if let idx = messages.firstIndex(where: { $0.id == targetId }) {
+                            messages[idx].text = "(Generation stopped)"
+                        }
+                        isGenerating = false; streamingId = nil; inferTask = nil
+                    }
+                    return
+                }
+                // The router chose cloud, but the cloud didn't answer (no key,
+                // network stall, HTTP error). The on-device model can still
+                // answer — fall back rather than leave the user with an error.
+                let fellBack: Bool = await MainActor.run {
+                    guard fallbackToLocal, modelReady,
+                          let idx = messages.firstIndex(where: { $0.id == targetId }) else { return false }
+                    dlog("sendToCloud: falling back to local — \(detail)")
+                    messages[idx].tier          = .local
+                    messages[idx].sourcePrompt  = text
+                    messages[idx].sourceImage   = image
+                    messages[idx].routingReason = (messages[idx].routingReason.map { $0 + " " } ?? "") +
+                        "The cloud didn't respond (\(GeminiService.shortReason(error))), so this was answered on-device."
+                    runLocal(text: text, image: image, systemOverride: systemOverride,
+                             targetId: targetId, turnIndex: turnIndex)
+                    return true
+                }
+                if fellBack { return }   // runLocal now owns isGenerating/inferTask
                 await MainActor.run {
                     if let idx = messages.firstIndex(where: { $0.id == targetId }) {
                         messages[idx] = Message(role: .error, text: "⚠️ \(error.localizedDescription)", tier: .cloud)
@@ -848,10 +888,13 @@ struct ChatView: View {
         messages.append(placeholder)
         streamingId  = placeholder.id
         isGenerating = true
+        userRequestedStop = false
         scrollToBottom()
 
+        // Explicit "retry with cloud": show the cloud's error rather than
+        // silently answering on-device again.
         sendToCloud(text: prompt, image: sourceMsg.sourceImage, priorHistory: priorHistory,
-                    targetId: placeholder.id, systemOverride: nil)
+                    targetId: placeholder.id, systemOverride: nil, fallbackToLocal: false)
     }
 
     private func stopGeneration() {

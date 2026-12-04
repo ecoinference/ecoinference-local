@@ -74,4 +74,38 @@ final class RouterFactExtractorTests: XCTestCase {
         XCTAssertTrue(boolValue(facts("please analyze the data"), "requestsDeepReasoning"))
         XCTAssertTrue(boolValue(facts("write a poem about snow"), "requestsCreativeWriting"))
     }
+
+    // MARK: - Recency cue gate (2026-12-03)
+
+    func testRecencyCue_wholeWordsAndPhrases() {
+        XCTAssertTrue(RouterFactExtractor.hasRecencyCue("who won the game yesterday?"))
+        XCTAssertTrue(RouterFactExtractor.hasRecencyCue("did he say anything this morning"))
+        XCTAssertTrue(RouterFactExtractor.hasRecencyCue("quelles sont les dernières nouvelles"))
+        XCTAssertTrue(RouterFactExtractor.hasRecencyCue("qu'est-ce qui se passe aujourd'hui"))
+        XCTAssertTrue(RouterFactExtractor.hasRecencyCue("¿quién ganó el partido ayer?"))
+        XCTAssertFalse(RouterFactExtractor.hasRecencyCue("what is the capital of england?"))
+        XCTAssertFalse(RouterFactExtractor.hasRecencyCue("when did world war ii end?"))
+        XCTAssertFalse(RouterFactExtractor.hasRecencyCue("i know the answer"))      // "now" inside "know"
+        XCTAssertFalse(RouterFactExtractor.hasRecencyCue("where do penguins live?"))
+    }
+
+    func testMergeSemantic_currentEventsNeedsRecencyCue() {
+        var noCue = facts("What is the capital of England?")
+        RouterFactExtractor.mergeSemantic(["mentionsCurrentEvents": .bool(true)], into: &noCue)
+        XCTAssertFalse(boolValue(noCue, "mentionsCurrentEvents"))
+
+        var cue = facts("Who won the game yesterday?")
+        RouterFactExtractor.mergeSemantic(["mentionsCurrentEvents": .bool(true)], into: &cue)
+        XCTAssertTrue(boolValue(cue, "mentionsCurrentEvents"))
+
+        // Other semantic facts pass through untouched.
+        var other = facts("Can I sue for peace and quiet?")
+        RouterFactExtractor.mergeSemantic(["mentionsSensitiveDomain": .bool(true)], into: &other)
+        XCTAssertTrue(boolValue(other, "mentionsSensitiveDomain"))
+
+        // A keyword hit survives a semantic miss (sensitive domain only).
+        var kw = facts("What are the side effects of melatonin?")
+        RouterFactExtractor.mergeSemantic(["mentionsSensitiveDomain": .bool(false)], into: &kw)
+        XCTAssertTrue(boolValue(kw, "mentionsSensitiveDomain"))
+    }
 }

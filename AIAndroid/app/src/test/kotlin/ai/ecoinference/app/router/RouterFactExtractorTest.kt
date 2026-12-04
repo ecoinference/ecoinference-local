@@ -75,4 +75,38 @@ class RouterFactExtractorTest {
         assertTrue(bool(facts("please analyze the data"), "requestsDeepReasoning"))
         assertTrue(bool(facts("write a poem about snow"), "requestsCreativeWriting"))
     }
+
+    // ── Recency cue gate (2026-12-03) — mirrors iOS ─────────────────────────
+
+    @Test fun recencyCue_wholeWordsAndPhrases() {
+        assertTrue(RouterFactExtractor.hasRecencyCue("who won the game yesterday?"))
+        assertTrue(RouterFactExtractor.hasRecencyCue("did he say anything this morning"))
+        assertTrue(RouterFactExtractor.hasRecencyCue("quelles sont les dernières nouvelles"))
+        assertTrue(RouterFactExtractor.hasRecencyCue("qu'est-ce qui se passe aujourd'hui"))
+        assertTrue(RouterFactExtractor.hasRecencyCue("¿quién ganó el partido ayer?"))
+        assertFalse(RouterFactExtractor.hasRecencyCue("what is the capital of england?"))
+        assertFalse(RouterFactExtractor.hasRecencyCue("when did world war ii end?"))
+        assertFalse(RouterFactExtractor.hasRecencyCue("i know the answer"))      // "now" inside "know"
+        assertFalse(RouterFactExtractor.hasRecencyCue("where do penguins live?"))
+    }
+
+    @Test fun mergeSemantic_currentEventsNeedsRecencyCue() {
+        val noCue = facts("What is the capital of England?")
+        RouterFactExtractor.mergeSemantic(mapOf("mentionsCurrentEvents" to FactValue.BoolValue(true)), noCue)
+        assertFalse(bool(noCue, "mentionsCurrentEvents"))
+
+        val cue = facts("Who won the game yesterday?")
+        RouterFactExtractor.mergeSemantic(mapOf("mentionsCurrentEvents" to FactValue.BoolValue(true)), cue)
+        assertTrue(bool(cue, "mentionsCurrentEvents"))
+
+        // Other semantic facts pass through untouched.
+        val other = facts("Can I sue for peace and quiet?")
+        RouterFactExtractor.mergeSemantic(mapOf("mentionsSensitiveDomain" to FactValue.BoolValue(true)), other)
+        assertTrue(bool(other, "mentionsSensitiveDomain"))
+
+        // A keyword hit survives a semantic miss (sensitive domain only).
+        val kw = facts("What are the side effects of melatonin?")
+        RouterFactExtractor.mergeSemantic(mapOf("mentionsSensitiveDomain" to FactValue.BoolValue(false)), kw)
+        assertTrue(bool(kw, "mentionsSensitiveDomain"))
+    }
 }

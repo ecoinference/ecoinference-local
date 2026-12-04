@@ -18,7 +18,42 @@ enum RouterFactExtractor {
             "mentionsSensitiveDomain": .bool(containsAny(lower, sensitiveDomainKeywords)),
             "requestsDeepReasoning":   .bool(containsAny(lower, deepReasoningKeywords)),
             "requestsCreativeWriting": .bool(containsAny(lower, creativeWritingKeywords)),
+            "hasRecencyCue":           .bool(hasRecencyCue(lower)),
         ]
+    }
+
+    /// Merges Needle's semantic facts over the keyword facts (the embedder
+    /// replaces the keyword-derived semantic facts when available — docs/
+    /// ROUTING.md §4), with one guard: `mentionsCurrentEvents` stays true only
+    /// if the prompt also has a recency cue. Everyday factual questions can
+    /// score like news; without a time word they are answered on-device.
+    /// `mentionsSensitiveDomain` is keyword OR semantic: the semantic threshold
+    /// sits above how-to questions ("How do I update my iPhone?" 0.234), and
+    /// the keyword list catches explicit ones that score low ("side effects
+    /// of melatonin" 0.213).
+    /// The single merge used by RouterService and both device tests.
+    static func mergeSemantic(_ semantic: [String: FactValue], into facts: inout [String: FactValue]) {
+        let keywordSensitive = facts["mentionsSensitiveDomain"] == .bool(true)
+        for (fact, value) in semantic { facts[fact] = value }
+        if keywordSensitive { facts["mentionsSensitiveDomain"] = .bool(true) }
+        if facts["mentionsCurrentEvents"] == .bool(true), facts["hasRecencyCue"] != .bool(true) {
+            facts["mentionsCurrentEvents"] = .bool(false)
+        }
+    }
+
+    /// Words are runs of letters/digits; everything else (punctuation,
+    /// apostrophes) separates them — "aujourd'hui" → "aujourd hui".
+    static func hasRecencyCue(_ lower: String) -> Bool {
+        var words: [String] = []
+        var cur = ""
+        for ch in lower {
+            if ch.isLetter || ch.isNumber { cur.append(ch) }
+            else if !cur.isEmpty { words.append(cur); cur = "" }
+        }
+        if !cur.isEmpty { words.append(cur) }
+        if words.contains(where: recencyWords.contains) { return true }
+        let joined = " " + words.joined(separator: " ") + " "
+        return recencyPhrases.contains { joined.contains(" \($0) ") }
     }
 
     // MARK: - Keyword lists (tune here)
@@ -27,6 +62,27 @@ enum RouterFactExtractor {
         "what's happening", "what happened today", "latest news", "current events",
         "this week's", "right now", "breaking news", "as of now", "what's new",
         "in the news", "recent news", "just announced", "happening now",
+    ]
+
+    /// Time words that make a question about *now*. Needle's current-events
+    /// score alone may not send a prompt to the cloud (2026-12-03: "What is the
+    /// capital of England?" scored like news) — `mergeSemantic` requires one of
+    /// these too. Whole words / phrases only ("now" must not match "know").
+    /// Includes Spanish, French and German, which the corpus covers.
+    private static let recencyWords: Set<String> = [
+        "today", "tonight", "yesterday", "tomorrow", "latest", "recent", "recently",
+        "currently", "current", "now", "upcoming", "breaking", "news", "headlines", "update",
+        "updates", "newest", "ongoing", "hoy", "ayer", "mañana", "últimas", "último",
+        "última", "recientemente", "noticias", "actualmente", "ahora", "hier", "demain",
+        "dernières", "dernière", "dernier", "récemment", "nouvelles", "actualité",
+        "actualités", "maintenant", "heute", "gestern", "morgen", "neueste", "neuesten",
+        "aktuell", "aktuelle", "aktuellen", "nachrichten", "jetzt", "kürzlich"
+    ]
+
+    private static let recencyPhrases = [
+        "this week", "this morning", "this afternoon", "this evening", "this month",
+        "this year", "this weekend", "last night", "last week", "last weekend", "so far",
+        "aujourd hui", "esta semana", "cette semaine", "diese woche"
     ]
 
     private static let sensitiveDomainKeywords = [
