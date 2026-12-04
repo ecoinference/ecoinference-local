@@ -103,6 +103,23 @@ object NeedleEmbedder {
         }
     }
 
+    /** Raw per-category scores (max centered cosine) for every category in the
+     *  active config — what [semanticFacts] thresholds. For threshold tuning
+     *  (the on-device corpus test dumps these); null when the engine is not ready. */
+    fun semanticScores(prompt: String): Map<String, Double>? {
+        if (!ready) return null
+        return try {
+            executor.submit<Map<String, Double>?> {
+                val c = config ?: return@submit null
+                val vec = embedOnExecutor(ExemplarScorer.normalize(prompt)) ?: return@submit null
+                ExemplarScorer.maxScores(vec, mean, exemplars, c.thresholds.keys)
+            }.get()
+        } catch (t: Throwable) {
+            Log.w(TAG, "semanticScores failed: ${t.message}")
+            null
+        }
+    }
+
     // ── executor-thread internals ──────────────────────────────────────────
 
     private fun initOnExecutor(context: Context) {

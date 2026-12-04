@@ -92,9 +92,15 @@ class RouterOnDeviceCorpusTest {
             val semantic = NeedleEmbedder.semanticFacts(case.prompt)
             latencies += (System.nanoTime() - t0) / 1_000_000
             assertNotNull("${case.id}: semanticFacts null with engine available", semantic)
-            facts.putAll(semantic!!)
+            RouterFactExtractor.mergeSemantic(semantic!!, facts)
 
             val decision = RuleEngine.decide(facts, ruleSet).decision
+
+            // Raw scores for threshold tuning — one parseable line per case.
+            NeedleEmbedder.semanticScores(case.prompt)?.let { scores ->
+                val cols = scores.keys.sorted().joinToString(" ") { "$it=${"%.4f".format(java.util.Locale.ROOT, scores[it])}" }
+                println("SCORE ${case.id} expect=${case.expect} got=$decision holdout=${case.holdout} $cols")
+            }
             if (case.knownMiss) {
                 misses++
                 if (!case.holdout) missesTuning++

@@ -249,8 +249,158 @@ fun ChatScreen(appState: AppState, modifier: Modifier = Modifier) {
         pendingImageBytes = null
         isGenerating      = true
 
+        // The on-device generation path for this turn. The trailing assistant
+        // placeholder must already be in `messages`. Used for local-tier turns
+        // and as the fallback when a router-chosen cloud call fails or stalls.
+        fun startLocal(reason: String?) {
+            generatingJob = scope.launch {
+                try {
+                    val systemPrompt   = appState.settings.systemPrompt()
+                    val toolBlock      = ToolRegistry.systemPromptBlock()
+                    val combinedSystem = buildString {
+                        if (systemPrompt.isNotBlank()) appendLine(systemPrompt)
+                        if (toolBlock.isNotBlank()) appendLine(toolBlock)
+                    }.trim()
+
+                    // A custom question alongside an image (e.g. "What bird is this")
+                    // was found on iOS to reliably make the local model claim no
+                    // image was provided, even though the engine trace confirmed the
+                    // vision encoder ran and prefill succeeded — while the generic
+                    // "Describe this image." prompt always grounds correctly.
+                    // Prepending an explicit grounding cue nudges the model onto the
+                    // same reliable path, without changing the displayed bubble text.
+                    val historySource = messages.dropLast(1)
+                    val inferenceMessages = buildList {
+                        if (combinedSystem.isNotBlank())
+                            add(InferenceMessage(role = "system", text = combinedSystem))
+                        var i = 0
+                        while (i < historySource.size) {
+                            val msg  = historySource[i]
+                            val next = historySource.getOrNull(i + 1)
+                            // A canceled turn (Stop pressed mid-generation) leaves a
+                            // blank-text assistant reply, which was already being
+                            // skipped — but its paired user message (with an image
+                            // attached) was still sent as history on the NEXT send,
+                            // landing in a fresh Conversation as a dangling image-only
+                            // user turn with no assistant response. That mismatch
+                            // between the prompt template's expected image count and
+                            // what's actually attached caused a native
+                            // "Provided less images than expected in the prompt"
+                            // error on the following message (2026-07-27). Drop the
+                            // whole canceled pair, not just the blank assistant half.
+                            if (msg.role == "user" && next?.role == "assistant" && next.text.isBlank()) {
+                                i += 2
+                                continue
+                            }
+                            // "code"/"tool" bubbles come from the `use tool` command
+                            // (generated source + its execution output) — not
+                            // meaningful conversation context, and "code"/"tool"
+                            // aren't valid InferenceMessage roles for the engine.
+                            // Mirrors iOS's cloudHistoryMessages() `default: nil`.
+                            if (msg.role != "user" && msg.role != "assistant") {
+                                i++
+                                continue
+                            }
+                            if (msg.role != "assistant" || msg.text.isNotBlank()) {
+                                val sendText = if (msg.role == "user" && msg.imageBytes != null && msg.text.isNotBlank())
+                                    "Looking at the attached image, ${msg.text} Answer directly from what " +
+                                        "you see — you already have full vision of the image and do not need any tool for this."
+                                else msg.text
+                                // historySource only drops the trailing empty assistant
+                                // placeholder appended above -- the brand-new user turn
+                                // (with its image, if any) is still historySource's last
+                                // element, so it reaches this loop too. Every OTHER local
+                                // turn creates a fresh Conversation and replays the whole
+                                // history via initialMessages (unlike iOS's one
+                                // persistent Conversation), and the engine
+                                // (maxNumImages=1) / the SDK's initialMessages seeding
+                                // don't handle a REPLAYED past turn's image the way a
+                                // live sendMessageAsync() turn does -- re-attaching an
+                                // old turn's image bytes here throws a native "Provided
+                                // less images than expected in the prompt" error on the
+                                // NEXT message (confirmed live, 2026-07-30). But the
+                                // current turn's own image must stay attached, or the
+                                // model has nothing to look at on THIS turn (also
+                                // confirmed live) -- only strip bytes from genuinely past
+                                // turns, i.e. every entry except the last.
+                                val isCurrentTurn = i == historySource.lastIndex
+                                add(InferenceMessage(role = msg.role, text = sendText,
+                                    imageBytes = if (isCurrentTurn) msg.imageBytes else null))
+                            }
+                            i++
+                        }
+                    }
+
+                    val maxTokens   = appState.settings.maxTokens()
+                    val temperature = appState.settings.temperature()
+                    val inference   = InferenceService.getInstance(context)
+                    val sb          = StringBuilder()
+
+                    // Both paths unified as Flow<AgentToken> ─────────────────────
+                    // Agent path:  runAgentLoop emits Text (full response) then
+                    //              ChartImage tokens for any charts.
+                    // Direct path: each streamed token arrives as AgentToken.Text,
+                    //              giving live streaming UX without chart support.
+                    val stream = if (ToolRegistry.all().isNotEmpty())
+                        runAgentLoop(inferenceMessages, inference, maxTokens, temperature)
+                    else
+                        inference.chatStream(inferenceMessages, maxTokens, temperature)
+                            .map { AgentToken.Text(it) }
+
+                    var pendingChart: ByteArray? = null
+
+                    stream.collect { token ->
+                        when (token) {
+                            is AgentToken.Text -> {
+                                sb.append(token.chunk)
+                                messages = messages.dropLast(1) +
+                                    ChatMessage(role = "assistant", text = sb.toString(),
+                                        isStreaming = true, tier = RouterTier.LOCAL)
+                            }
+                            is AgentToken.ChartImage -> {
+                                // Store first chart; additional charts overwrite (rare edge case)
+                                pendingChart = token.bytes
+                            }
+                            is AgentToken.ToolText -> {
+                                // Raw tool output — not shown in the chat bubble.
+                                // The test runner uses this token; the UI ignores it.
+                            }
+                        }
+                    }
+
+                    messages = messages.dropLast(1) +
+                        ChatMessage(
+                            role          = "assistant",
+                            text          = sb.toString(),
+                            chartBytes    = pendingChart,
+                            isStreaming   = false,
+                            tier          = RouterTier.LOCAL,
+                            sourcePrompt  = text,
+                            sourceImageBytes = imageBytes,
+                            routingReason = reason,
+                        )
+                    scope.launch { appState.settings.incrementLifetimeLocal() }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    // User-requested stop (Stop button) — preserve whatever was
+                    // already streamed instead of showing it as an error. Must
+                    // rethrow so structured concurrency still sees this coroutine
+                    // as genuinely canceled, not merely finished.
+                    if (messages.lastOrNull()?.isStreaming == true)
+                        messages = messages.dropLast(1) + messages.last().copy(isStreaming = false)
+                    throw e
+                } catch (e: Exception) {
+                    messages = messages.dropLast(1) +
+                        ChatMessage(role = "assistant", text = "Error: ${e.message}", tier = RouterTier.LOCAL)
+                } finally {
+                    isGenerating = false
+                    stopRequested = false
+                }
+            }
+        }
+
         if (decision.tier == RouterTier.CLOUD) {
             generatingJob = scope.launch {
+                var fellBack = false
                 try {
                     val apiKey       = appState.settings.geminiApiKey()
                     val systemPrompt = appState.settings.systemPrompt().ifBlank { null }
@@ -271,167 +421,45 @@ fun ChatScreen(appState: AppState, modifier: Modifier = Modifier) {
                     )
 
                     val response = GeminiService.chat(
-                        messages     = cloudMessages,
-                        systemPrompt = systemPrompt,
-                        apiKey       = apiKey,
+                        messages       = cloudMessages,
+                        systemPrompt   = systemPrompt,
+                        apiKey         = apiKey,
+                        timeoutSeconds = GeminiService.ROUTED_TIMEOUT_SECONDS,
                     )
                     messages = messages.dropLast(1) +
                         ChatMessage(role = "assistant", text = response, tier = RouterTier.CLOUD,
                             routingReason = decision.reason)
                     appState.settings.incrementLifetimeCloud()
-                } catch (e: Exception) {
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    // Stop pressed while waiting on the cloud.
                     messages = messages.dropLast(1) +
-                        ChatMessage(role = "assistant", text = "Error: ${e.message}", tier = RouterTier.CLOUD)
+                        ChatMessage(role = "assistant", text = "(Generation stopped)", tier = RouterTier.CLOUD)
+                    throw e
+                } catch (e: Exception) {
+                    // The router chose cloud, but the cloud didn't answer (no key,
+                    // network stall, HTTP error). The on-device model can still
+                    // answer — fall back rather than leave the user with an error.
+                    if (modelReady && !stopRequested) {
+                        val reason = listOfNotNull(decision.reason,
+                            "The cloud didn't respond (${GeminiService.shortReason(e)}), so this was answered on-device.")
+                            .joinToString(" ")
+                        messages = messages.dropLast(1) +
+                            ChatMessage(role = "assistant", text = "", isStreaming = true,
+                                tier = RouterTier.LOCAL, sourcePrompt = text, routingReason = reason)
+                        fellBack = true
+                    } else {
+                        messages = messages.dropLast(1) +
+                            ChatMessage(role = "assistant", text = "Error: ${e.message}", tier = RouterTier.CLOUD)
+                    }
                 } finally {
-                    isGenerating = false
+                    if (!fellBack) isGenerating = false
                 }
+                if (fellBack) startLocal(messages.last().routingReason)
             }
             return
         }
 
-        generatingJob = scope.launch {
-            try {
-                val systemPrompt   = appState.settings.systemPrompt()
-                val toolBlock      = ToolRegistry.systemPromptBlock()
-                val combinedSystem = buildString {
-                    if (systemPrompt.isNotBlank()) appendLine(systemPrompt)
-                    if (toolBlock.isNotBlank()) appendLine(toolBlock)
-                }.trim()
-
-                // A custom question alongside an image (e.g. "What bird is this")
-                // was found on iOS to reliably make the local model claim no
-                // image was provided, even though the engine trace confirmed the
-                // vision encoder ran and prefill succeeded — while the generic
-                // "Describe this image." prompt always grounds correctly.
-                // Prepending an explicit grounding cue nudges the model onto the
-                // same reliable path, without changing the displayed bubble text.
-                val historySource = messages.dropLast(1)
-                val inferenceMessages = buildList {
-                    if (combinedSystem.isNotBlank())
-                        add(InferenceMessage(role = "system", text = combinedSystem))
-                    var i = 0
-                    while (i < historySource.size) {
-                        val msg  = historySource[i]
-                        val next = historySource.getOrNull(i + 1)
-                        // A canceled turn (Stop pressed mid-generation) leaves a
-                        // blank-text assistant reply, which was already being
-                        // skipped — but its paired user message (with an image
-                        // attached) was still sent as history on the NEXT send,
-                        // landing in a fresh Conversation as a dangling image-only
-                        // user turn with no assistant response. That mismatch
-                        // between the prompt template's expected image count and
-                        // what's actually attached caused a native
-                        // "Provided less images than expected in the prompt"
-                        // error on the following message (2026-07-27). Drop the
-                        // whole canceled pair, not just the blank assistant half.
-                        if (msg.role == "user" && next?.role == "assistant" && next.text.isBlank()) {
-                            i += 2
-                            continue
-                        }
-                        // "code"/"tool" bubbles come from the `use tool` command
-                        // (generated source + its execution output) — not
-                        // meaningful conversation context, and "code"/"tool"
-                        // aren't valid InferenceMessage roles for the engine.
-                        // Mirrors iOS's cloudHistoryMessages() `default: nil`.
-                        if (msg.role != "user" && msg.role != "assistant") {
-                            i++
-                            continue
-                        }
-                        if (msg.role != "assistant" || msg.text.isNotBlank()) {
-                            val sendText = if (msg.role == "user" && msg.imageBytes != null && msg.text.isNotBlank())
-                                "Looking at the attached image, ${msg.text} Answer directly from what " +
-                                    "you see — you already have full vision of the image and do not need any tool for this."
-                            else msg.text
-                            // historySource only drops the trailing empty assistant
-                            // placeholder appended above -- the brand-new user turn
-                            // (with its image, if any) is still historySource's last
-                            // element, so it reaches this loop too. Every OTHER local
-                            // turn creates a fresh Conversation and replays the whole
-                            // history via initialMessages (unlike iOS's one
-                            // persistent Conversation), and the engine
-                            // (maxNumImages=1) / the SDK's initialMessages seeding
-                            // don't handle a REPLAYED past turn's image the way a
-                            // live sendMessageAsync() turn does -- re-attaching an
-                            // old turn's image bytes here throws a native "Provided
-                            // less images than expected in the prompt" error on the
-                            // NEXT message (confirmed live, 2026-07-30). But the
-                            // current turn's own image must stay attached, or the
-                            // model has nothing to look at on THIS turn (also
-                            // confirmed live) -- only strip bytes from genuinely past
-                            // turns, i.e. every entry except the last.
-                            val isCurrentTurn = i == historySource.lastIndex
-                            add(InferenceMessage(role = msg.role, text = sendText,
-                                imageBytes = if (isCurrentTurn) msg.imageBytes else null))
-                        }
-                        i++
-                    }
-                }
-
-                val maxTokens   = appState.settings.maxTokens()
-                val temperature = appState.settings.temperature()
-                val inference   = InferenceService.getInstance(context)
-                val sb          = StringBuilder()
-
-                // Both paths unified as Flow<AgentToken> ─────────────────────
-                // Agent path:  runAgentLoop emits Text (full response) then
-                //              ChartImage tokens for any charts.
-                // Direct path: each streamed token arrives as AgentToken.Text,
-                //              giving live streaming UX without chart support.
-                val stream = if (ToolRegistry.all().isNotEmpty())
-                    runAgentLoop(inferenceMessages, inference, maxTokens, temperature)
-                else
-                    inference.chatStream(inferenceMessages, maxTokens, temperature)
-                        .map { AgentToken.Text(it) }
-
-                var pendingChart: ByteArray? = null
-
-                stream.collect { token ->
-                    when (token) {
-                        is AgentToken.Text -> {
-                            sb.append(token.chunk)
-                            messages = messages.dropLast(1) +
-                                ChatMessage(role = "assistant", text = sb.toString(),
-                                    isStreaming = true, tier = RouterTier.LOCAL)
-                        }
-                        is AgentToken.ChartImage -> {
-                            // Store first chart; additional charts overwrite (rare edge case)
-                            pendingChart = token.bytes
-                        }
-                        is AgentToken.ToolText -> {
-                            // Raw tool output — not shown in the chat bubble.
-                            // The test runner uses this token; the UI ignores it.
-                        }
-                    }
-                }
-
-                messages = messages.dropLast(1) +
-                    ChatMessage(
-                        role          = "assistant",
-                        text          = sb.toString(),
-                        chartBytes    = pendingChart,
-                        isStreaming   = false,
-                        tier          = RouterTier.LOCAL,
-                        sourcePrompt  = text,
-                        sourceImageBytes = imageBytes,
-                        routingReason = decision.reason,
-                    )
-                scope.launch { appState.settings.incrementLifetimeLocal() }
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                // User-requested stop (Stop button) — preserve whatever was
-                // already streamed instead of showing it as an error. Must
-                // rethrow so structured concurrency still sees this coroutine
-                // as genuinely canceled, not merely finished.
-                if (messages.lastOrNull()?.isStreaming == true)
-                    messages = messages.dropLast(1) + messages.last().copy(isStreaming = false)
-                throw e
-            } catch (e: Exception) {
-                messages = messages.dropLast(1) +
-                    ChatMessage(role = "assistant", text = "Error: ${e.message}", tier = RouterTier.LOCAL)
-            } finally {
-                isGenerating = false
-                stopRequested = false
-            }
-        }
+        startLocal(decision.reason)
     }
 
     // ── Deep link handler ────────────────────────────────────────────────────

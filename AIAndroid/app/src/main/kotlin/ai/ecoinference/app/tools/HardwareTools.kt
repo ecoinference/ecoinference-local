@@ -194,6 +194,27 @@ object HardwareTools {
 
     // ── Send SMS ──────────────────────────────────────────────────────────────
 
+    /** Reads `to` / `message` from the tool-call JSON. A real JSON parse — the
+     *  regex used before 2026-12-03 stopped a message at its first escaped
+     *  quote (`He said \"hi\"` → `He said \`) and left `\n` / `\"` escapes
+     *  in the text. Falls back to the old regex for non-JSON input. Internal
+     *  for unit tests. */
+    internal fun parseSmsArgs(args: String): Pair<String, String> {
+        try {
+            val obj = kotlinx.serialization.json.Json.parseToJsonElement(args)
+                as? kotlinx.serialization.json.JsonObject
+            if (obj != null) {
+                fun str(k: String) = (obj[k] as? kotlinx.serialization.json.JsonPrimitive)
+                    ?.takeIf { it.isString }?.content?.trim() ?: ""
+                return str("to") to str("message")
+            }
+        } catch (_: Exception) { /* fall through to the lenient regex */ }
+        val to  = Regex("\"to\"\\s*:\\s*\"(.*?)\"").find(args)?.groupValues?.get(1)?.trim() ?: ""
+        val msg = Regex("\"message\"\\s*:\\s*\"(.*?)\"", RegexOption.DOT_MATCHES_ALL)
+            .find(args)?.groupValues?.get(1)?.trim() ?: ""
+        return to to msg
+    }
+
     private fun registerSendSms(context: Context) {
         ToolRegistry.register(ToolDefinition(
             name          = "send_sms",
@@ -201,14 +222,14 @@ object HardwareTools {
             parametersDoc = "to: string (phone number), message: string",
             argsExample   = "{\"to\":\"+15551234567\",\"message\":\"Hello!\"}",
             execute       = { args ->
-                val toMatch  = Regex("\"to\"\\s*:\\s*\"(.*?)\"").find(args)
-                val msgMatch = Regex("\"message\"\\s*:\\s*\"(.*?)\"", RegexOption.DOT_MATCHES_ALL).find(args)
-                val to       = toMatch?.groupValues?.get(1)?.trim() ?: ""
-                val message  = msgMatch?.groupValues?.get(1)?.trim() ?: ""
+                val (to, message) = parseSmsArgs(args)
                 if (to.isBlank())      return@ToolDefinition ToolResult.Text("""{"error":"'to' is required"}""")
                 if (message.isBlank()) return@ToolDefinition ToolResult.Text("""{"error":"'message' is required"}""")
                 try {
-                    val uri    = Uri.parse("smsto:$to")
+                    // fromParts percent-encodes the number (a '#' or space in
+                    // it broke Uri.parse); the body travels as an extra, so it
+                    // needs no URL encoding.
+                    val uri    = Uri.fromParts("smsto", to.filterNot { it in " \t-.()\u00A0" }, null)
                     val intent = Intent(Intent.ACTION_SENDTO, uri).apply {
                         putExtra("sms_body", message)
                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

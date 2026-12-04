@@ -48,12 +48,29 @@ enum ExemplarScorer {
         exemplars: [String: [[Float]]],
         thresholds: [String: Double]
     ) -> [String: FactValue] {
-        let pv = mean.map { center(promptVec, mean: $0) } ?? promptVec
+        let best = maxScores(promptVec: promptVec, mean: mean, exemplars: exemplars,
+                             categories: Array(thresholds.keys))
         var facts: [String: FactValue] = [:]
         for (cat, thr) in thresholds {
-            let best = (exemplars[cat] ?? []).map { cosine(pv, $0) }.max() ?? -1.0
-            facts[cat] = .bool(best > thr)
+            facts[cat] = .bool((best[cat] ?? -1.0) > thr)
         }
         return facts
+    }
+
+    /// Per-category max cosine (centered) — the raw score `semanticFacts`
+    /// thresholds. Exposed so the on-device corpus test can dump scores for
+    /// threshold tuning. A category with no exemplars scores -1.
+    static func maxScores(
+        promptVec: [Float],
+        mean: [Float]?,
+        exemplars: [String: [[Float]]],
+        categories: [String]
+    ) -> [String: Double] {
+        let pv = mean.map { center(promptVec, mean: $0) } ?? promptVec
+        var scores: [String: Double] = [:]
+        for cat in categories {
+            scores[cat] = (exemplars[cat] ?? []).map { cosine(pv, $0) }.max() ?? -1.0
+        }
+        return scores
     }
 }

@@ -84,6 +84,24 @@ final class NeedleEmbedder {
         }
     }
 
+    /// Raw per-category scores (max centered cosine) for every category in the
+    /// active config — what `semanticFacts` thresholds. For threshold tuning
+    /// (the on-device corpus test dumps these); nil when the engine is not ready.
+    func semanticScores(prompt: String) -> [String: Double]? {
+        stateLock.lock()
+        let ready = isReady
+        stateLock.unlock()
+        guard ready else { return nil }
+        return queue.sync {
+            guard let config else { return nil }
+            guard let vec = embedOnQueue(ExemplarScorer.normalize(prompt)) else { return nil }
+            return ExemplarScorer.maxScores(
+                promptVec: vec, mean: mean, exemplars: exemplars,
+                categories: Array(config.thresholds.keys)
+            )
+        }
+    }
+
     // MARK: - queue-thread internals
 
     private func initializeOnQueue() {

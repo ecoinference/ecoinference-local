@@ -32,6 +32,57 @@ work:
 
 ## Mobile (iOS + Android)
 
+### 2026-12-03 — Router false-cloud on factual questions; cloud fallback; SMS encoding
+
+Reported from the iPhone: plain questions ("What is the capital of England?") went to the
+cloud tier and then timed out. Three fixes, mirrored iOS + Android:
+
+- **Router:** Needle's `mentionsCurrentEvents` fired on factual questions (capital of
+  England 0.217, "When did World War II end?" 0.256, vs the 0.175 threshold) — and flipped
+  on a trailing "?". A threshold alone can't fix that (real news questions score as low as
+  0.208), so the router now has a structural guard, `RouterFactExtractor.mergeSemantic`
+  (the one merge used by `RouterService` and both device tests):
+  - **current events needs a time word.** The semantic fact only stands if the prompt has a
+    recency cue (`hasRecencyCue`: today, yesterday, latest, this morning, recently, now, …
+    whole words only, plus Spanish/French/German). No time word → answered on-device,
+    whatever the score.
+  - **sensitive domain is keyword OR semantic**, semantic threshold 0.2 → 0.25: "How do I
+    update my iPhone?" scored 0.234; "side effects of melatonin" (0.213) is caught by its
+    keyword.
+  - Thresholds in bundled exemplar config **v2** (byte-identical on both platforms, so a
+    Remote Config v1 can't override): current events **0.24**, sensitive **0.25**. 0.24 sits
+    between the highest everyday cue-bearing question ("Give me a good workout for today"
+    0.196) and the lowest unambiguous news one ("Who won the game yesterday?" 0.295).
+  - Corpus +20 must-stay-local cases (`fact-01..14`, `tool-01..03`, `cue-01..03`, the last
+    three carry a time word but are everyday questions) → 54 cases, 16 holdout.
+  - **iPhone device run: 54 cases, 0 regressions, known_miss 11/15 (tuning 8/11)** — ce-02
+    "What's the latest with the election?" (0.208) and ce-05 "…tariffs this morning?"
+    (0.213) are answered on-device (were 13/15 at 34 cases). Device tests print a `SCORE`
+    line per case (`ExemplarScorer.maxScores`, `NeedleEmbedder.semanticScores`).
+    **Android device re-run still owed** (phone not attached).
+- **Cloud fallback:** a router-chosen cloud turn that fails (no Gemini key, HTTP error,
+  network stall) now answers on-device instead of showing an error; the bubble's routing
+  reason says why. Stall timeout for routed turns 60 s → 15 s (idle timeout, not total).
+  An explicit "Retry with cloud" still shows the cloud's error.
+- **SMS (`send_sms`):** iOS encoded the body with `.urlQueryAllowed`, so `&`, `+`, `?`, `=`
+  cut off or garbled the message — now strict RFC 3986 encoding (`SmsURL.swift`, unit
+  tested). Android parsed tool args with a regex that stopped at the first escaped quote —
+  now a real JSON parse (`HardwareTools.parseSmsArgs`, unit tested) and `Uri.fromParts`.
+  The original SMS failure itself wasn't in any reachable log, so this fixes the known bug,
+  not necessarily what was seen.
+- **Verified:** iOS `AIiOSTests` 59/59 (incl. parity both ways), Android 42/42 JVM tests,
+  `assembleDebug` + androidTest APK build; new iOS build installed on the iPhone. **Not yet
+  verified on a device:** the fallback and SMS fixes (needs a real prompt on the phone).
+
+### 2026-12-03 — Android on-device corpus test: run on hardware
+
+`RouterOnDeviceCorpusTest` on the Xiaomi `24030PN60G` (`aurora_eea`, API 36), real Needle
+engine: **34 cases, 0 labeled regressions; known_miss 13/15 converted (tuning 9/11, holdout
+4/4)** — same 13 cases as the iPhone run; **embed latency min 5 / median 10 / max 167 ms**
+(iPhone 15 Pro: median 20 ms). Xiaomi blocks USB installs (`INSTALL_FAILED_USER_RESTRICTED`)
+until Developer options → *Install via USB* is on, and each install still needs an on-phone
+tap within ~10 s — see docs/DEVICE_TESTING.md.
+
 ### 2026-12-03 — Sign-in optional on mobile ("Continue without an account")
 
 On branch `feat/tier-resolver`, mirrored iOS + Android.

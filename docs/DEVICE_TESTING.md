@@ -42,6 +42,25 @@ Gradle needs an explicit JDK:
 export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 ```
 
+### Xiaomi (HyperOS): USB installs and the on-device corpus test
+
+Xiaomi refuses `adb install` with `INSTALL_FAILED_USER_RESTRICTED: Install canceled by user`
+until Developer options → **Install via USB** is on (needs a Mi account; check with
+`adb shell getprop persist.security.adbinstall` → `1`). Even then **every** install shows an
+on-phone prompt that self-cancels after ~10 s, so keep the phone unlocked and tap Install.
+`connectedDebugAndroidTest` installs two APKs back-to-back and the second prompt is easy to
+miss — more reliable to install once and run the test directly:
+
+```bash
+adb install -r -t app/build/outputs/apk/debug/app-debug.apk
+adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb shell am instrument -w -r -e class ai.ecoinference.app.router.RouterOnDeviceCorpusTest \
+  ai.ecoinference.eiapp.test/androidx.test.runner.AndroidJUnitRunner
+adb logcat -d -s System.out:I | tail -8   # the corpus report
+```
+
+Toggling the USB settings can drop adb to `offline`; replugging (or waiting) brings it back.
+
 ### Useful checks
 
 ```bash
@@ -164,6 +183,10 @@ resource because a physical device can't read the repo via `#filePath`.
 xcodebuild test -project AIiOS.xcodeproj -scheme AIiOSDeviceTests \
   -destination 'id=<device-id>' -allowProvisioningUpdates
 ```
+
+Both platforms' device tests also print one `SCORE <id> expect=… got=… holdout=… <cat>=<max
+cosine> …` line per case — the raw numbers to tune `default_router_exemplars.json`
+thresholds against (grep them out of the xcodebuild output / `adb logcat -s System.out`).
 
 The test bundle needs `TargetAttributes.TestTargetID` pointing at the app target; without it
 Xcode installs the bundle as a "root" and the device refuses it ("Root install style is not

@@ -59,20 +59,15 @@ status). What remains, in order:
    formal gate is hardware). The iOS device run is **done (2026-12-03)** — see STATUS.md. No
    latency gate — Needle 3 is part of the app on every device
    ([docs/ROUTING_THREE_TIER_DECISIONS.md](docs/ROUTING_THREE_TIER_DECISIONS.md) D8).
-4. **Run the Android on-device corpus test** — the iOS mirror (`AIiOSDeviceTests`) ran
-   2026-12-03 on an iPhone 15 Pro: 0 regressions, 13/15 known_miss converted, median 20 ms
-   (STATUS.md). Android: built 2026-10-23, still not run.
-   `RouterOnDeviceCorpusTest` (androidTest) runs the 34-case corpus through the real Needle
-   engine on an attached phone: reports known_miss conversion and per-prompt embed latency,
-   hard-fails only on labeled regressions. Run from `AIAndroid/`:
-   `./gradlew :app:connectedDebugAndroidTest` (needs the openjdk@21 `JAVA_HOME` and the uv
-   python3.10 dir on `PATH` — see the machine notes in STATUS.md's 2026-10-21 entry). The
-   last attached phone (Xiaomi `aurora_eea`, serial `ea5c33bd`) already runs the engine —
-   verified: `engine ready, dim=3072`, 42 exemplar vectors in ~0.5 s — and the JNI
-   library-name bug that first device run surfaced is fixed (`2440daa`). This is the
-   hardware half of the conversion measurement (the Mac-side 13/15 GO is the desktop record)
-   and the first real-device latency datapoint — informational, since D8 retired the
-   latency gate.
+4. ~~**Run the Android on-device corpus test**~~ — **DONE 2026-12-03** on the Xiaomi
+   `24030PN60G` (API 36): 0 regressions, 13/15 known_miss converted (tuning 9/11, holdout
+   4/4), embed latency median 10 ms (min 5, max 167) — identical conversion to the iPhone run
+   and the Mac GO record. See STATUS.md.
+5. **Re-run the Android on-device corpus test with the recency-cue gate** (exemplar config
+   v2: current events 0.24, sensitive 0.25 — 2026-12-03). iOS is 0 regressions / 11/15 on
+   the 54-case corpus; Android not yet re-measured. ce-02/ce-05 (cue-bearing news questions
+   scoring 0.21) could be won back with more current-events exemplars — re-check the
+   cue-bearing everyday cases (`cue-*`) stay local if so (STATUS.md 2026-12-03).
 
 The original harness rationale, kept because it still governs step 1: the judging question is
 **"was local good enough?"** and not "which answer is better" (otherwise everything routes to

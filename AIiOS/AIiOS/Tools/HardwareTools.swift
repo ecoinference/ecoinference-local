@@ -132,6 +132,7 @@ enum HardwareTools {
 
     // MARK: - Send SMS
 
+
     private static func registerSendSms() {
         ToolRegistry.shared.register(ToolDefinition(
             name:          "send_sms",
@@ -145,8 +146,9 @@ enum HardwareTools {
                 guard let message = args["message"] as? String, !message.isEmpty else {
                     return .text(#"{"error":"'message' is required"}"#)
                 }
-                let encoded  = message.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
-                let urlStr   = "sms:\(to)&body=\(encoded)"
+                guard let urlStr = SmsURL.string(to: to, message: message) else {
+                    return .text(#"{"error":"Could not construct SMS URL"}"#)
+                }
                 guard let url = URL(string: urlStr) else {
                     return .text(#"{"error":"Could not construct SMS URL"}"#)
                 }

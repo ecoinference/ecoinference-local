@@ -182,6 +182,16 @@ schema holds user-submitted prompts.
 >   thresholds, and the fixed centering mean derived from the measurement batch. The app
 >   embeds exemplar texts once per config load (~42 × 10 ms).
 >
+> **Update 2026-12-03 — semantic facts are gated, not just thresholded.** On a real iPhone,
+> factual questions scored like news ("What is the capital of England?" 0.217, "When did
+> World War II end?" 0.256 vs the 0.175 threshold) and routed to cloud; real news questions
+> score as low as 0.208, so no threshold separates them. `RouterFactExtractor.mergeSemantic`
+> now requires a **recency cue** (time word, EN/ES/FR/DE, whole words) for the semantic
+> current-events fact, and makes sensitive-domain **keyword OR semantic**. Exemplar config
+> v2: current events 0.24, sensitive 0.25. 54-case corpus (20 new must-stay-local cases):
+> **0 regressions, 11/15** on device — ce-02/ce-05 traded away. Per-case scores: the device
+> tests' `SCORE` lines.
+>
 > **Caveats on the 13/15 (recorded honestly):** exemplars and thresholds were tuned
 > against the full 30-case corpus, so it is an optimistic bound — the §2 holdout split and
 > Gemini-judge labeling are still owed. The deep-reasoning / creative-writing thresholds
