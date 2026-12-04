@@ -51,8 +51,9 @@ On branch `feat/tier-resolver`, mirrored iOS + Android.
 - **Also fixed:** the `AIiOSDeviceTests` shared scheme (`9441425`) had stopped Xcode
   auto-creating the `AIiOS` scheme — `AIiOS` and `AIiOSTests` are now shared schemes too.
 - **Verified:** iOS app builds (device); `AIiOSTests` 53/53; Android `assembleDebug` + 36/36
-  JVM tests. **Not yet verified on a device:** the new sign-in/Profile flow and a full
-  in-app download without an account.
+  JVM tests. **iPhone (15 Pro, iOS 27.2), confirmed by the user:** "Continue without an
+  account" then a full in-app E2B download from the CDN worked with no account.
+  **Not yet verified on Android hardware** (no phone attached).
 
 ### 2026-12-03 — Needle 3 on a real iPhone: first iOS device run + on-device corpus test
 
