@@ -86,7 +86,7 @@ removed. It is an **account** cap, not key-scoped, which is not obvious from the
 | Client | Path | Notes |
 |---|---|---|
 | Desktop | Direct public CDN URL | `b2Service.ts`'s `getModelDownloadUrl()` just constructs the URL — no network call, no Function. The sign-in check is UX consistency only, not an access boundary, since the bucket is public. |
-| iOS / Android | Presigned URL via Firebase Function `getModelDownloadUrl` | The older, costlier path. Still deployed and unchanged. Migrating mobile to the direct pattern is an open item. |
+| iOS / Android | Direct public CDN URL (since 2026-12-03) | Same pattern as desktop: `B2Service.{swift,kt}` builds `cdn.ecoinference.ai/file/ecoinference-models/models/<id>/<file>` — no account needed, which is what makes sign-in optional. Both downloaders refuse a `text/html` response so a CDN login page can never be saved as a model. The Firebase Function `getModelDownloadUrl` (presigned, sign-in required) is still deployed but no client calls it. |
 
 ---
 

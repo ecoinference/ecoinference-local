@@ -5,6 +5,7 @@ enum DownloadError: LocalizedError {
     case fileMoveError(String)
     case alreadyDownloading
     case insufficientStorage(requiredMb: Int, availableMb: Int)
+    case notAModelFile
 
     var errorDescription: String? {
         switch self {
@@ -13,6 +14,8 @@ enum DownloadError: LocalizedError {
         case .alreadyDownloading:       return "A download is already in progress."
         case .insufficientStorage(let required, let available):
             return "Not enough storage: this model needs ~\(required) MB, but only \(available) MB is free."
+        case .notAModelFile:
+            return "The download server returned a web page instead of the model file. Try again later."
         }
     }
 }
@@ -123,12 +126,12 @@ final class DownloadService {
 
         try checkAvailableStorage(for: model)
 
-        let presignedUrl = try await B2Service.shared.modelDownloadUrl(
+        let downloadUrl = B2Service.shared.modelDownloadUrl(
             modelId: model.id,
             filename: model.fileName
         )
 
-        var request = URLRequest(url: presignedUrl)
+        var request = URLRequest(url: downloadUrl)
         // Idle timeout (resets on each byte received), not a total-transfer cap.
         // 30s was too tight for multi-GB files on first request, when Cloudflare/B2
         // haven't warmed the path yet — matches Android's readTimeout(0) intent of
@@ -161,6 +164,14 @@ final class DownloadService {
         guard http.statusCode == 200 else {
             closeHandle()
             throw DownloadError.httpError(http.statusCode)
+        }
+
+        // A login/interstitial page (e.g. a Cloudflare Access redirect on the
+        // CDN) arrives as a 200 text/html after redirects — never save it as a
+        // model file.
+        if http.mimeType == "text/html" {
+            closeHandle()
+            throw DownloadError.notAModelFile
         }
 
         let totalBytes = max(1, response.expectedContentLength)

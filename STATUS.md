@@ -32,6 +32,28 @@ work:
 
 ## Mobile (iOS + Android)
 
+### 2026-12-03 — Sign-in optional on mobile ("Continue without an account")
+
+On branch `feat/tier-resolver`, mirrored iOS + Android.
+
+- **Sign-in screen** gains "Continue without an account"; the choice persists
+  (`AuthService.localOnly`), so the app opens straight to the main UI. **Profile tab** in that
+  mode shows the on-device impact stats and a "Sign In or Create Account" button. Signing in
+  or creating an account leaves the mode; signing out returns to the sign-in screen.
+- **Model downloads no longer need an account:** mobile now builds the direct public CDN URL
+  like desktop (`B2Service.{swift,kt}`) instead of calling the sign-in-only Firebase Function
+  — closes INFRASTRUCTURE.md's "migrate mobile to the direct pattern" item. Both downloaders
+  refuse `text/html` responses so a CDN login page can't be saved as a model.
+- **CDN Cloudflare Access gate removed (2026-12-03, by the user in Zero Trust).**
+  `cdn.ecoinference.ai` now serves models anonymously: E2B/E4B `.litertlm` → 200,
+  `binary/octet-stream`, full sizes; first/last 16 MB SHA-256 match the B2 origin; ~14 MB/s
+  from this Mac. Unblocks mobile no-account downloads and desktop downloads.
+- **Also fixed:** the `AIiOSDeviceTests` shared scheme (`9441425`) had stopped Xcode
+  auto-creating the `AIiOS` scheme — `AIiOS` and `AIiOSTests` are now shared schemes too.
+- **Verified:** iOS app builds (device); `AIiOSTests` 53/53; Android `assembleDebug` + 36/36
+  JVM tests. **Not yet verified on a device:** the new sign-in/Profile flow and a full
+  in-app download without an account.
+
 ### 2026-12-03 — Needle 3 on a real iPhone: first iOS device run + on-device corpus test
 
 On branch `feat/tier-resolver`. First time the iOS app ran on hardware (iPhone 15 Pro,
@@ -575,6 +597,10 @@ in place, and the previously-broken portrait now serving.
 ## Infrastructure
 
 ### Recently completed (2026-08-20)
+- **RESOLVED 2026-12-03:** the Access gate on `cdn.ecoinference.ai` was removed — anonymous
+  model downloads work (see the 2026-12-03 mobile entry). `releases.ecoinference.ai` no
+  longer redirects to the Access login either (HEAD / → 405, no 302); an
+  `electron-updater` check is still untested.
 - **CDN access check — `cdn.ecoinference.ai` and `releases.ecoinference.ai` are still
   gated behind a Cloudflare Access login.** First found in the 2026-08-20 repo audit and
   re-verified by live probe the same day: both hosts 302-redirect to

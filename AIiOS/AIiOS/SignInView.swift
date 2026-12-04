@@ -71,6 +71,20 @@ struct SignInView: View {
                     .foregroundStyle(EcoColors.green)
                     .padding(.horizontal, 28)
 
+                    VStack(spacing: 6) {
+                        Button("Continue without an account") {
+                            authService.continueWithoutAccount()
+                        }
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(EcoColors.green)
+                        Text("Chat and on-device models work without an account. You can sign in later from Profile.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                    }
+                    .padding(.horizontal, 28)
+                    .padding(.top, 8)
+
                     Spacer()
                 }
             }

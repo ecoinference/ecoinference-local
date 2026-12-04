@@ -328,7 +328,11 @@ To check whether a Storage bucket exists without the CLI:
 
 - Project `ecoinference-28c31` (number `333037511007`), shared by all three clients
 - Bundle ID / package: `ai.ecoinference.eiapp` on both mobile platforms
-- **Auth**: email/password only — deliberate, social sign-in triggers extra App Store review
+- **Auth**: email/password only — deliberate, social sign-in triggers extra App Store review.
+  **Optional on mobile (2026-12-03):** the sign-in screen offers "Continue without an
+  account" (`AuthService.localOnly`, persisted — `UserDefaults` / SharedPreferences `auth`).
+  Chat, model downloads, routing and Gemini (user's own key) need no account; only the
+  profile (Firestore/Storage) does. Signing out returns to the sign-in screen.
 - **Firestore**: `users/{uid}` (profile), `usernames/{username}` (uniqueness reservation)
 - **Storage**: `avatars/{uid}.jpg`, 4 MB JPEG cap
 - **Remote Config**: `router_rules` (RouterRuleSet JSON), `available_models` (download

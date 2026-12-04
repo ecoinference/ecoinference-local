@@ -79,14 +79,20 @@ class DownloadService private constructor(private val context: Context) {
         }
 
         try {
-            val presignedUrl = B2Service.modelDownloadUrl(model.id, model.fileName)
+            val downloadUrl = B2Service.modelDownloadUrl(model.id, model.fileName)
 
-            client.newCall(Request.Builder().url(presignedUrl).build()).execute().use { response ->
+            client.newCall(Request.Builder().url(downloadUrl).build()).execute().use { response ->
                 if (!response.isSuccessful) {
                     throw Exception("HTTP ${response.code}: ${response.message}")
                 }
 
                 val body       = response.body ?: throw Exception("Empty response body")
+                // A login/interstitial page (e.g. a Cloudflare Access redirect on
+                // the CDN) arrives as a 200 text/html after redirects — never save
+                // it as a model file. Mirrors iOS DownloadError.notAModelFile.
+                if (body.contentType()?.subtype == "html") {
+                    throw Exception("The download server returned a web page instead of the model file. Try again later.")
+                }
                 val totalBytes = body.contentLength()
 
                 tempFile.outputStream().buffered().use { out ->

@@ -11,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
@@ -136,6 +137,24 @@ fun SignInScreen() {
                     Text("Create Account", color = ecoBrand,
                         style = MaterialTheme.typography.bodySmall)
                 }
+            }
+
+            Spacer(Modifier.height(8.dp))
+
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                TextButton(onClick = { AuthService.continueWithoutAccount() }) {
+                    Text("Continue without an account", color = ecoBrand,
+                        style = MaterialTheme.typography.titleSmall)
+                }
+                Text(
+                    "Chat and on-device models work without an account. You can sign in later from Profile.",
+                    style     = MaterialTheme.typography.bodySmall,
+                    color     = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
             }
 
             Spacer(Modifier.weight(1f))

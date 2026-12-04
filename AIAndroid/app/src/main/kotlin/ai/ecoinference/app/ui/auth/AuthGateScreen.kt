@@ -9,6 +9,7 @@ import ai.ecoinference.app.ui.RootScreen
 @Composable
 fun AuthGateScreen(appState: AppState) {
     val currentUser by AuthService.currentUserFlow.collectAsState()
+    val localOnly   by AuthService.localOnly.collectAsState()
 
     LaunchedEffect(currentUser?.uid) {
         val uid = currentUser?.uid
@@ -19,7 +20,9 @@ fun AuthGateScreen(appState: AppState) {
         }
     }
 
-    if (currentUser != null) {
+    // Main UI when signed in OR in local-only mode ("Continue without an
+    // account"). Mirrors iOS AuthGateView.
+    if (currentUser != null || localOnly) {
         RootScreen(appState)
     } else {
         SignInScreen()

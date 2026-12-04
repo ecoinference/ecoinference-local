@@ -35,6 +35,12 @@ fun ProfileScreen() {
     val cloudCount     by settings.lifetimeCloudCountFlow.collectAsStateWithLifecycle(0)
     var showEdit       by remember { mutableStateOf(false) }
     var showSignOut    by remember { mutableStateOf(false) }
+    val currentUser    by AuthService.currentUserFlow.collectAsState()
+
+    if (currentUser == null) {
+        LocalOnlyProfile(localCount, cloudCount)
+        return
+    }
 
     Scaffold(
         topBar = {
@@ -102,50 +108,7 @@ fun ProfileScreen() {
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outline)
 
-            // ── Impact section ────────────────────────────────────────────────
-            val total = localCount + cloudCount
-            val pct   = if (total > 0) (localCount * 100 / total) else 0
-            ListItem(
-                overlineContent = { Text("Impact", color = ecoAccent) },
-                headlineContent = { Text("On-device responses") },
-                trailingContent = {
-                    Text("$localCount", color = ecoBrand,
-                        style = MaterialTheme.typography.titleMedium)
-                },
-            )
-            ListItem(
-                headlineContent = { Text("Cloud responses") },
-                trailingContent = {
-                    Text("$cloudCount",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.titleMedium)
-                },
-            )
-            if (total > 0) {
-                ListItem(
-                    headlineContent = { Text("On-device rate") },
-                    trailingContent = {
-                        Text("$pct%",
-                            color = if (pct >= 80) ecoBrand else MaterialTheme.colorScheme.onSurface,
-                            style = MaterialTheme.typography.titleMedium)
-                    },
-                )
-                val shareText = "🌿 $localCount of $total questions answered on-device ($pct%)\nvia EcoInference — local-first AI"
-                ListItem(
-                    headlineContent = { Text("Share my stats") },
-                    leadingContent  = {
-                        Icon(Icons.Default.Share, contentDescription = null,
-                            tint = ecoBrand)
-                    },
-                    modifier = Modifier.clickable {
-                        val intent = Intent(Intent.ACTION_SEND).apply {
-                            type = "text/plain"
-                            putExtra(Intent.EXTRA_TEXT, shareText)
-                        }
-                        context.startActivity(Intent.createChooser(intent, "Share stats"))
-                    }
-                )
-            }
+            ImpactSection(localCount, cloudCount)
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outline)
 
@@ -185,6 +148,99 @@ fun ProfileScreen() {
             dismissButton = {
                 TextButton(onClick = { showSignOut = false }) { Text("Cancel") }
             },
+        )
+    }
+}
+
+/** Local-only mode ("Continue without an account"): no profile, but the impact
+ *  stats are stored on-device and still shown. Mirrors iOS ProfileView.localOnlyList. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun LocalOnlyProfile(localCount: Int, cloudCount: Int) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title  = { Text("Profile") },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background),
+            )
+        },
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
+        ) {
+            ListItem(
+                headlineContent = {
+                    Text("Using EcoInference without an account",
+                        style = MaterialTheme.typography.titleMedium)
+                },
+                supportingContent = {
+                    Text("Chat, model downloads and on-device AI all work without signing in. An account adds a profile.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                },
+                leadingContent = { AvatarImage(urlString = null, size = 56.dp) },
+            )
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+
+            ImpactSection(localCount, cloudCount)
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+
+            TextButton(
+                onClick  = { AuthService.showSignIn() },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            ) { Text("Sign In or Create Account", color = ecoBrand) }
+        }
+    }
+}
+
+@Composable
+private fun ImpactSection(localCount: Int, cloudCount: Int) {
+    val context = LocalContext.current
+    val total = localCount + cloudCount
+    val pct   = if (total > 0) (localCount * 100 / total) else 0
+    ListItem(
+        overlineContent = { Text("Impact", color = ecoAccent) },
+        headlineContent = { Text("On-device responses") },
+        trailingContent = {
+            Text("$localCount", color = ecoBrand,
+                style = MaterialTheme.typography.titleMedium)
+        },
+    )
+    ListItem(
+        headlineContent = { Text("Cloud responses") },
+        trailingContent = {
+            Text("$cloudCount",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.titleMedium)
+        },
+    )
+    if (total > 0) {
+        ListItem(
+            headlineContent = { Text("On-device rate") },
+            trailingContent = {
+                Text("$pct%",
+                    color = if (pct >= 80) ecoBrand else MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.titleMedium)
+            },
+        )
+        val shareText = "🌿 $localCount of $total questions answered on-device ($pct%)\nvia EcoInference — local-first AI"
+        ListItem(
+            headlineContent = { Text("Share my stats") },
+            leadingContent  = {
+                Icon(Icons.Default.Share, contentDescription = null,
+                    tint = ecoBrand)
+            },
+            modifier = Modifier.clickable {
+                val intent = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, shareText)
+                }
+                context.startActivity(Intent.createChooser(intent, "Share stats"))
+            }
         )
     }
 }
