@@ -32,6 +32,19 @@ work:
 
 ## Mobile (iOS + Android)
 
+### 2026-12-05 — Android device run (Xiaomi 24030PN60G, E4B)
+
+- **Router corpus on device** (`RouterOnDeviceCorpusTest`, with the recency-cue gate):
+  54 cases, 0 labeled regressions, known misses converted 11/15; embed median 9 ms.
+  Closes the Android re-run owed since 2026-12-03.
+- **13 chat prompts via deep link, E4B:** all correct — capital of France/Japan/Italy
+  with no tool; sunset 16:36 from the phone's location; battery; flashlight; bar chart;
+  mean/median; Python factorial; Paris–Berlin 877 km (native `<|"|>` call parsed);
+  SMS and map replied directly with no second model call. sympy and the runaway loop
+  were answered without a tool (E4B declined to run `while True: pass` and a 3-billion
+  loop), so the Python time limit is verified on iOS only. E4B got the closed-form sum
+  wrong (said 13.5×10¹⁸; it is 4.5×10¹⁸) — model weakness.
+
 ### 2026-12-05 — Shorter tool prompt (both platforms)
 
 - **Tool prompt cut from 8,292 to ~2,900 chars** (~2,370 → ~830 tokens est., of E2B's
