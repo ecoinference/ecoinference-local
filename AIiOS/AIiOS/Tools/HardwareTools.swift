@@ -21,9 +21,9 @@ enum HardwareTools {
     private static func registerBattery() {
         ToolRegistry.shared.register(ToolDefinition(
             name:          "get_battery",
-            description:   "Returns the device battery level (0–100) and charging status.",
-            parametersDoc: "(no parameters)",
-            argsExample:   "{}",
+            description:   "Battery level and charging state.",
+            parametersDoc: "(none)",
+            argsExample:   #"{}"#,
             execute: { _ in
                 let (level, charging) = await MainActor.run {
                     UIDevice.current.isBatteryMonitoringEnabled = true
@@ -43,9 +43,9 @@ enum HardwareTools {
     private static func registerTorch() {
         ToolRegistry.shared.register(ToolDefinition(
             name:          "toggle_torch",
-            description:   "Toggles the device flashlight on or off.",
-            parametersDoc: "on: boolean (optional — if omitted, toggles current state)",
-            argsExample:   "{\"on\":true}",
+            description:   "Turn the flashlight on or off (omit on to toggle).",
+            parametersDoc: "on (optional)",
+            argsExample:   #"{"on":true}"#,
             execute: { args in
                 guard let device = AVCaptureDevice.default(for: .video), device.hasTorch else {
                     return .text(#"{"error":"No torch available on this device"}"#)
@@ -71,9 +71,9 @@ enum HardwareTools {
     private static func registerSos() {
         ToolRegistry.shared.register(ToolDefinition(
             name:          "send_sos",
-            description:   "Flashes the SOS Morse code (· · · — — — · · ·) using the device torch.",
-            parametersDoc: "(no parameters)",
-            argsExample:   "{}",
+            description:   "Flash SOS in Morse code with the flashlight.",
+            parametersDoc: "(none)",
+            argsExample:   #"{}"#,
             execute: { _ in
                 guard let device = AVCaptureDevice.default(for: .video), device.hasTorch else {
                     return .text(#"{"error":"No torch available on this device"}"#)
@@ -110,9 +110,9 @@ enum HardwareTools {
     private static func registerShowMap() {
         ToolRegistry.shared.register(ToolDefinition(
             name:          "show_map",
-            description:   "Gets the current GPS location and opens it in the device Maps app.",
-            parametersDoc: "(no parameters)",
-            argsExample:   "{}",
+            description:   "Open this phone's location in Maps.",
+            parametersDoc: "(none)",
+            argsExample:   #"{}"#,
             replyWhenDone: "Opened Maps at your current location.",
             execute: { _ in
                 do {
@@ -137,9 +137,9 @@ enum HardwareTools {
     private static func registerSendSms() {
         ToolRegistry.shared.register(ToolDefinition(
             name:          "send_sms",
-            description:   "Opens the Messages app pre-filled with a recipient and message. User must tap Send.",
-            parametersDoc: "to: string (phone number), message: string",
-            argsExample:   "{\"to\":\"+15551234567\",\"message\":\"Hello!\"}",
+            description:   "Open Messages with a recipient and text; the user taps Send.",
+            parametersDoc: "to, message",
+            argsExample:   #"{"to":"+15551234567","message":"Hello!"}"#,
             replyWhenDone: "Opened Messages with your text — tap Send to send it.",
             execute: { args in
                 guard let to = args["to"] as? String, !to.isEmpty else {

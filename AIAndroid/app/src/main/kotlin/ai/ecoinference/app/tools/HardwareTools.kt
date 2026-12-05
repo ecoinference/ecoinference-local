@@ -36,9 +36,9 @@ object HardwareTools {
     private fun registerLocation(context: Context) {
         ToolRegistry.register(ToolDefinition(
             name          = "get_location",
-            description   = "Returns the device's current GPS coordinates, altitude, and timezone.",
-            parametersDoc = "(no parameters)",
-            argsExample   = "{}",
+            description   = "This phone's GPS coordinates, altitude and time zone.",
+            parametersDoc = "(none)",
+            argsExample   = """{}""",
             execute       = { _ ->
                 withContext(Dispatchers.IO) {
                     try {
@@ -64,9 +64,9 @@ object HardwareTools {
     private fun registerBattery(context: Context) {
         ToolRegistry.register(ToolDefinition(
             name          = "get_battery",
-            description   = "Returns the device battery level (0–100) and charging status.",
-            parametersDoc = "(no parameters)",
-            argsExample   = "{}",
+            description   = "Battery level and charging state.",
+            parametersDoc = "(none)",
+            argsExample   = """{}""",
             execute       = { _ ->
                 val intent   = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
                 val level    = intent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
@@ -86,9 +86,9 @@ object HardwareTools {
         var torchOn = false
         ToolRegistry.register(ToolDefinition(
             name          = "toggle_torch",
-            description   = "Toggles the device flashlight on or off.",
-            parametersDoc = "on: boolean (optional — if omitted, toggles current state)",
-            argsExample   = "{\"on\":true}",
+            description   = "Turn the flashlight on or off (omit on to toggle).",
+            parametersDoc = "on (optional)",
+            argsExample   = """{"on":true}""",
             execute       = { args ->
                 try {
                     val target     = if (args.contains("\"on\":true")) true
@@ -122,9 +122,9 @@ object HardwareTools {
     private fun registerSos(context: Context) {
         ToolRegistry.register(ToolDefinition(
             name          = "send_sos",
-            description   = "Flashes the SOS Morse code (· · · — — — · · ·) using the device torch.",
-            parametersDoc = "(no parameters)",
-            argsExample   = "{}",
+            description   = "Flash SOS in Morse code with the flashlight.",
+            parametersDoc = "(none)",
+            argsExample   = """{}""",
             execute       = { _ ->
                 withContext(Dispatchers.IO) {
                     try {
@@ -164,9 +164,9 @@ object HardwareTools {
     private fun registerShowMap(context: Context) {
         ToolRegistry.register(ToolDefinition(
             name          = "show_map",
-            description   = "Gets the current GPS location and opens it in the device maps app.",
-            parametersDoc = "(no parameters)",
-            argsExample   = "{}",
+            description   = "Open this phone's location in Maps.",
+            parametersDoc = "(none)",
+            argsExample   = """{}""",
             replyWhenDone = "Opened Maps at your current location.",
             execute       = { _ ->
                 withContext(Dispatchers.IO) {
@@ -219,9 +219,9 @@ object HardwareTools {
     private fun registerSendSms(context: Context) {
         ToolRegistry.register(ToolDefinition(
             name          = "send_sms",
-            description   = "Opens the SMS composer with a pre-filled recipient and message. User must tap Send.",
-            parametersDoc = "to: string (phone number), message: string",
-            argsExample   = "{\"to\":\"+15551234567\",\"message\":\"Hello!\"}",
+            description   = "Open Messages with a recipient and text; the user taps Send.",
+            parametersDoc = "to, message",
+            argsExample   = """{"to":"+15551234567","message":"Hello!"}""",
             replyWhenDone = "Opened Messages with your text — tap Send to send it.",
             execute       = { args ->
                 val (to, message) = parseSmsArgs(args)

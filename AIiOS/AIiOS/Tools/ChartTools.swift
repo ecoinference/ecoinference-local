@@ -50,9 +50,9 @@ enum ChartTools {
     private static func registerPlotLine() {
         ToolRegistry.shared.register(ToolDefinition(
             name:          "plot_line",
-            description:   "Renders a line chart from a values array and optional X-axis labels. Returns an inline chart image.",
-            parametersDoc: "title: string (optional), labels: array of strings (optional), values: array of numbers, x_label: string (optional), y_label: string (optional)",
-            argsExample:   "{\"title\":\"Monthly Sales\",\"labels\":[\"Jan\",\"Feb\",\"Mar\"],\"values\":[100,150,120],\"y_label\":\"Units\"}",
+            description:   "Line chart image (optional title, x_label, y_label).",
+            parametersDoc: "values, labels, title, x_label, y_label",
+            argsExample:   #"{"labels":["Jan","Feb","Mar"],"values":[100,150,120]}"#,
             execute: { args in
                 guard let values = args.toolDoubleArray("values"), !values.isEmpty else {
                     return .text(#"{"error":"'values' required"}"#)
@@ -75,9 +75,9 @@ enum ChartTools {
     private static func registerPlotBar() {
         ToolRegistry.shared.register(ToolDefinition(
             name:          "plot_bar",
-            description:   "Renders a bar chart from category labels and values. Returns an inline chart image.",
-            parametersDoc: "title: string (optional), labels: array of strings, values: array of numbers, x_label: string (optional), y_label: string (optional)",
-            argsExample:   "{\"title\":\"Category Breakdown\",\"labels\":[\"A\",\"B\",\"C\"],\"values\":[45,30,25],\"y_label\":\"Count\"}",
+            description:   "Bar chart image (optional title, x_label, y_label).",
+            parametersDoc: "labels, values, title, x_label, y_label",
+            argsExample:   #"{"labels":["A","B","C"],"values":[45,30,25]}"#,
             execute: { args in
                 // The model sometimes omits `values` and puts the numbers in `labels`
                 // (e.g. labels:["10","20","30"] with no values key).
@@ -122,9 +122,9 @@ enum ChartTools {
     private static func registerPlotScatter() {
         ToolRegistry.shared.register(ToolDefinition(
             name:          "plot_scatter",
-            description:   "Renders a scatter plot from x and y value arrays. Returns an inline chart image.",
-            parametersDoc: "title: string (optional), x: array of numbers, y: array of numbers, x_label: string (optional), y_label: string (optional)",
-            argsExample:   "{\"title\":\"Correlation\",\"x\":[1,2,3,4,5],\"y\":[2.1,3.8,6.2,7.9,10.1],\"x_label\":\"X\",\"y_label\":\"Y\"}",
+            description:   "Scatter plot image (optional title, x_label, y_label).",
+            parametersDoc: "x, y, title, x_label, y_label",
+            argsExample:   #"{"x":[1,2,3],"y":[2.1,3.8,6.2]}"#,
             execute: { args in
                 guard let xVals = args.toolDoubleArray("x") else {
                     return .text(#"{"error":"'x' required"}"#)

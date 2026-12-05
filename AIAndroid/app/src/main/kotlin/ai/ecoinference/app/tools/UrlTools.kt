@@ -8,9 +8,9 @@ object UrlTools {
     fun register(context: Context) {
         ToolRegistry.register(ToolDefinition(
             name          = "open_url",
-            description   = "Opens a URL in the device browser.",
-            parametersDoc = "url: string",
-            argsExample   = "{\"url\":\"https://example.com\"}",
+            description   = "Open a web page in the browser.",
+            parametersDoc = "url",
+            argsExample   = """{"url":"https://example.com"}""",
             execute       = { args ->
                 val match = Regex("\"url\"\\s*:\\s*\"(.*?)\"").find(args)
                 val url   = match?.groupValues?.get(1)?.trim() ?: ""

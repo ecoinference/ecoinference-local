@@ -29,7 +29,18 @@ enum AgentLoop {
 
     /// Returns true if `response` appears to contain a tool-call opening tag.
     static func hasToolCall(_ response: String) -> Bool {
-        response.contains("<tool_call>") || response.contains("<|tool_call>")
+        response.contains("<tool_call>") || response.contains("<|tool_call>") || isBareNativeCall(response)
+    }
+
+    /// Gemma's native call form with no tags around it: the whole reply is
+    /// `call:get_sun_times{}`. With the short tool list (2026-12-05) the model
+    /// answered every tool request on the iPhone this way, and the app showed
+    /// the raw text as the reply.
+    static func isBareNativeCall(_ response: String) -> Bool {
+        let t = response.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard t.hasPrefix("call:") else { return false }
+        let name = t.dropFirst(5).prefix { $0.isLetter || $0.isNumber || $0 == "_" }
+        return !name.isEmpty
     }
 
     // ── Parsing ───────────────────────────────────────────────────────────────
@@ -48,6 +59,11 @@ enum AgentLoop {
                 contentStart = r.upperBound
                 break
             }
+        }
+        if openStart == nil, isBareNativeCall(response),
+           let r = response.range(of: "call:") {
+            openStart    = r.lowerBound
+            contentStart = r.lowerBound
         }
         guard let oStart = openStart, let cStart = contentStart else { return nil }
 
@@ -142,7 +158,9 @@ enum AgentLoop {
     /// e.g. {query:"foo"} → {"query":"foo"}
     private static func normalizeRelaxedJSON(_ s: String) -> String {
         // Quote unquoted keys: after { or , and before :
-        let pattern = "([{,]\\s*)([a-zA-Z_][a-zA-Z0-9_]*)(\\s*:)"
+        // Also repairs a key missing only its opening quote — `labels":[…]`,
+        // seen from the model on the iPhone (2026-12-05).
+        let pattern = "([{,]\\s*)([a-zA-Z_][a-zA-Z0-9_]*)\"?(\\s*:)"
         guard let re = try? NSRegularExpression(pattern: pattern) else { return s }
         let ns = s as NSString
         var result = s
@@ -155,6 +173,14 @@ enum AgentLoop {
             let colon = m.range(at: 3)
             let replacement = ns.substring(with: pre) + "\"" + ns.substring(with: key) + "\"" + ns.substring(with: colon)
             result = (result as NSString).replacingCharacters(in: full, with: replacement)
+        }
+        // A key missing only its closing quote — `"lon1:12.49` (iPhone,
+        // 2026-12-05). Only when the text still isn't JSON, since a string
+        // value such as "a:1" looks the same.
+        if (try? JSONSerialization.jsonObject(with: Data(result.utf8))) == nil {
+            result = result.replacingOccurrences(
+                of: #""([A-Za-z_][A-Za-z0-9_]*):(?=\s*(?:[-0-9\[{"]|true\b|false\b|null\b))"#,
+                with: #""$1":"#, options: .regularExpression)
         }
         return result
     }

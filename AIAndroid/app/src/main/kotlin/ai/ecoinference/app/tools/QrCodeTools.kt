@@ -19,16 +19,9 @@ object QrCodeTools {
     fun register() {
         ToolRegistry.register(ToolDefinition(
             name          = "generate_qr",
-            description   = "Generates a QR code PNG image from any text, URL, WiFi credentials, " +
-                "or vCard contact info. Returns an inline image. " +
-                "WiFi format: WIFI:S:<SSID>;T:<WPA|WEP|nopass>;P:<password>;; " +
-                "vCard format: BEGIN:VCARD\\nFN:Name\\nTEL:+1234567890\\nEND:VCARD " +
-                "URL format: just pass the full URL. " +
-                "box_size controls pixel size per module (1–20, default 10). " +
-                "border controls quiet-zone width in modules (0–10, default 4).",
-            parametersDoc = "text: string (required) — content to encode; " +
-                "box_size: int (optional, default 10); border: int (optional, default 4)",
-            argsExample   = """{"text":"https://ecoinference.ai"}""",
+            description   = "QR code image for text, a URL or a WiFi string (optional box_size, border).",
+            parametersDoc = "text, box_size, border",
+            argsExample   = """{"text":"https://example.com"}""",
             execute       = { args ->
                 val text = extractString(args, "text")
                     ?: return@ToolDefinition ToolResult.Text("""{"error":"'text' parameter is required"}""")

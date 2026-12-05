@@ -22,9 +22,9 @@ enum MathTools {
     private static func registerStats() {
         ToolRegistry.shared.register(ToolDefinition(
             name:          "compute_stats",
-            description:   "Computes descriptive statistics for a list of numbers: mean, median, std dev, min, max, percentiles.",
-            parametersDoc: "data: array of numbers",
-            argsExample:   "{\"data\":[1,2,3,4,5,6,7,8,9,10]}",
+            description:   "Mean, median, std dev, min, max and percentiles of numbers.",
+            parametersDoc: "data",
+            argsExample:   #"{"data":[1,2,3,4,5]}"#,
             execute: { args in
                 guard let data = args.toolDoubleArray("data"), !data.isEmpty else {
                     return .text(#"{"error":"'data' must be a non-empty array of numbers"}"#)
@@ -47,9 +47,9 @@ enum MathTools {
     private static func registerFft() {
         ToolRegistry.shared.register(ToolDefinition(
             name:          "run_fft",
-            description:   "Runs a Fast Fourier Transform on a data array. Returns dominant frequency components and magnitudes.",
-            parametersDoc: "data: array of numbers, sample_rate_hz: number (optional, default 1.0), top_n: number (optional, default 5)",
-            argsExample:   "{\"data\":[0,1,0,-1,0,1,0,-1],\"sample_rate_hz\":8.0,\"top_n\":3}",
+            description:   "Dominant frequencies of a signal by FFT (optional sample_rate_hz, top_n).",
+            parametersDoc: "data, sample_rate_hz, top_n",
+            argsExample:   #"{"data":[0,1,0,-1,0,1,0,-1],"sample_rate_hz":8}"#,
             execute: { args in
                 guard let data = args.toolDoubleArray("data"), data.count >= 2 else {
                     return .text(#"{"error":"'data' must be an array of at least 2 numbers"}"#)
@@ -80,9 +80,9 @@ enum MathTools {
     private static func registerFitCurve() {
         ToolRegistry.shared.register(ToolDefinition(
             name:          "fit_curve",
-            description:   "Fits a polynomial curve to x,y data. Returns coefficients and R² goodness-of-fit.",
-            parametersDoc: "x: array of numbers, y: array of numbers, degree: number (1=linear, 2=quadratic, 3=cubic; default 1)",
-            argsExample:   "{\"x\":[1,2,3,4,5],\"y\":[2.1,3.9,6.2,7.8,10.1],\"degree\":1}",
+            description:   "Fit a polynomial (degree 1-3) to x, y; returns coefficients and R².",
+            parametersDoc: "x, y, degree",
+            argsExample:   #"{"x":[1,2,3],"y":[2.1,3.9,6.2],"degree":1}"#,
             execute: { args in
                 guard let x = args.toolDoubleArray("x") else { return .text(#"{"error":"'x' required"}"#) }
                 guard let y = args.toolDoubleArray("y") else { return .text(#"{"error":"'y' required"}"#) }
@@ -116,9 +116,9 @@ enum MathTools {
     private static func registerGeometry() {
         ToolRegistry.shared.register(ToolDefinition(
             name:          "compute_geometry",
-            description:   "Computes GPS distance (Haversine), bearing, or polygon area.",
-            parametersDoc: "operation: \"distance\"|\"bearing\"|\"polygon_area\". distance/bearing: lat1,lon1,lat2,lon2. polygon_area: points:[{lat,lon}]",
-            argsExample:   "{\"operation\":\"distance\",\"lat1\":37.7749,\"lon1\":-122.4194,\"lat2\":34.0522,\"lon2\":-118.2437}",
+            description:   "GPS distance or bearing between two points (operation distance or bearing), or polygon_area of points [{lat,lon}].",
+            parametersDoc: "operation, lat1, lon1, lat2, lon2 | points",
+            argsExample:   #"{"operation":"distance","lat1":37.77,"lon1":-122.42,"lat2":34.05,"lon2":-118.24}"#,
             execute: { args in
                 guard let op = args["operation"] as? String else {
                     return .text(#"{"error":"'operation' required: distance, bearing, polygon_area"}"#)

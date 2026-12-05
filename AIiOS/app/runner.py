@@ -85,6 +85,25 @@ def _start_time_limit(seconds: float):
     return disarm
 
 
+def _exec_with_last_value(code: str, namespace: dict) -> None:
+    """exec() the code; if it ends in a bare expression and sets no `result`,
+    keep that expression's value as `result`, like the Python prompt does.
+    The model often ends with `solve(x**2 - 5*x + 6, x)` and no print()
+    (iPhone, 2026-12-05), which used to come back as "no output"."""
+    import ast  # noqa: PLC0415
+
+    tree = ast.parse(code, "<run_code>", "exec")
+    last = tree.body[-1] if tree.body and isinstance(tree.body[-1], ast.Expr) else None
+    if last is None:
+        exec(compile(tree, "<run_code>", "exec"), namespace)  # noqa: S102
+        return
+    tree.body = tree.body[:-1]
+    exec(compile(tree, "<run_code>", "exec"), namespace)  # noqa: S102
+    value = eval(compile(ast.Expression(last.value), "<run_code>", "eval"), namespace)  # noqa: S307
+    if value is not None and namespace.get("result") is None:
+        namespace["result"] = value
+
+
 def run_code(code: str, time_limit: float = TIME_LIMIT_SECONDS) -> list:
     """Execute code and return [type, value]."""
 
@@ -100,7 +119,7 @@ def run_code(code: str, time_limit: float = TIME_LIMIT_SECONDS) -> list:
         disarm = lambda: None  # noqa: E731
     try:
         try:
-            exec(compile(code, "<run_code>", "exec"), namespace)  # noqa: S102
+            _exec_with_last_value(code, namespace)
         finally:
             disarm()
     except CodeTimeLimit:
