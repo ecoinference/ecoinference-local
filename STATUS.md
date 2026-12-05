@@ -32,6 +32,30 @@ work:
 
 ## Mobile (iOS + Android)
 
+### 2026-12-05 — Python tool testing on the iPhone; stuck chat when model memory fills
+
+Ran 8 `run_python` prompts on the iPhone (E2B, 4096-token context).
+
+- **Found:** after 3–4 Python turns the iOS conversation filled its context, and every
+  later reply came back empty — even "What is the capital of France?" — with nothing
+  shown to the user. (Android replays history into a new conversation per call, so it
+  doesn't get stuck this way.)
+- **Fixed (iOS):** `ChatMemory` estimates how full the chat is (chars ÷ 3.5); near the
+  limit, or after an empty reply, the app clears the model's memory (system prompt +
+  the new question), retries, and adds a note to the reply. A reply is never blank.
+  Verified: the 8-prompt rerun cleared memory three times and every reply was answered.
+- **Fixed (both):** `runner.py` stops user code after 40 s (`CodeTimeLimit`, raised in
+  the running thread) — before, `while True: pass` kept a core busy after the tool's
+  45 s limit and the next reply took 25 s instead of 9 s. Verified on the Mac;
+  iPhone retest pending.
+- **Results:** sympy, numpy, pandas (sum of squares 55), matplotlib plot, `1/0`
+  explanation — all correct. Model weaknesses, not fixed: it reformatted 2^100 with
+  wrong commas; it read the title of example.com as "<html>"; once it wrote a malformed
+  `run_python_code>` call and ran out of output tokens.
+- Each Python turn uses roughly a quarter of E2B's context (system prompt with 18 tools
+  + code + output), so memory clears about every 2–3 tool turns. Trimming the tool list
+  in the system prompt would stretch that.
+
 ### 2026-12-04 — Reply loops, map/SMS replies, sun times from the phone's location
 
 From an iPhone retest. All mirrored iOS + Android unless noted; unit tests green

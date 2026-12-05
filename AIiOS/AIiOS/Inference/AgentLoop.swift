@@ -320,3 +320,27 @@ enum AgentLoop {
         return nil
     }
 }
+
+// MARK: - Chat memory
+
+/// Rough accounting of how much of the model's context a chat uses. The
+/// engine exposes no token counts for the prompt, so estimate from characters
+/// — about 3.5 per token for this mix of English, JSON and code — and leave
+/// room for the reply (512 tokens) plus a tool result and follow-up.
+enum ChatMemory {
+    static let reserveTokens = 1200
+    static let clearedNote =
+        "Chat memory was full, so I started fresh — I no longer remember earlier messages in this chat."
+
+    static func estimatedTokens(_ history: [InferenceMessage]) -> Int {
+        Int(Double(history.reduce(0) { $0 + $1.text.count }) / 3.5)
+    }
+
+    /// True when sending `history` would leave less than `reserveTokens` of
+    /// room. A chat with only one question is never "full" — clearing would
+    /// change nothing.
+    static func isNearlyFull(_ history: [InferenceMessage], contextTokens: Int) -> Bool {
+        history.filter { $0.role == "user" }.count > 1 &&
+            estimatedTokens(history) > contextTokens - reserveTokens
+    }
+}
