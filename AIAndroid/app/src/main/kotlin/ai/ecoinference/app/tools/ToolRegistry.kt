@@ -10,11 +10,7 @@ object ToolRegistry {
 
     fun register(tool: ToolDefinition) { tools[tool.name] = tool }
 
-    /** Names small models use for run_python. Mirrors iOS ToolRegistry.aliases. */
-    private val aliases = mapOf("run_python_code" to "run_python", "python" to "run_python",
-        "run_code" to "run_python", "execute_python" to "run_python")
-
-    fun find(name: String): ToolDefinition? = tools[name] ?: aliases[name]?.let { tools[it] }
+    fun find(name: String): ToolDefinition? = tools[name] ?: TOOL_ALIASES[name]?.let { tools[it] }
 
     fun all(): List<ToolDefinition> = tools.values.toList()
 

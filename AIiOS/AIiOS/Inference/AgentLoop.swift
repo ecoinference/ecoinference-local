@@ -145,12 +145,21 @@ enum AgentLoop {
     ///   name={…}, name:{…}, name,{…}                (Xiaomi E2B, 2026-12-05)
     ///   run_python>code                             → code
     /// Mirrors Android AgentLoop.parseShorthand.
+    /// Names small models use for run_python. Mirrors Android TOOL_ALIASES.
+    static let toolAliases = ["run_python_code": "run_python", "python": "run_python",
+                              "run_code": "run_python", "execute_python": "run_python"]
+
     static func parseShorthand(_ raw: String) -> Shorthand? {
-        var rest = Substring(raw.trimmingCharacters(in: .whitespacesAndNewlines))
-        if rest.hasPrefix("call:") { rest = rest.dropFirst(5) }
+        var s = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        // Junk before the tool name: `call:tool_call>run_python{…}` (Xiaomi E2B, 2026-12-05).
+        if let r = s.range(of: #"^(?:\s*(?:call:|<?\|?tool_call\|?>))+"#, options: .regularExpression) {
+            s.removeSubrange(r)
+        }
+        let rest = Substring(s.trimmingCharacters(in: .whitespacesAndNewlines))
         guard let first = rest.first, first.isLetter || first == "_" else { return nil }
         let nameEnd = rest.firstIndex(where: { !($0.isLetter || $0.isNumber || $0 == "_") }) ?? rest.endIndex
-        let name = String(rest[..<nameEnd])
+        let written = String(rest[..<nameEnd])
+        let name = toolAliases[written] ?? written
         var tail = rest[nameEnd...]
         while let c = tail.first, "=:,>".contains(c) || c.isWhitespace { tail = tail.dropFirst() }
         let t = String(tail).trimmingCharacters(in: .whitespacesAndNewlines)
@@ -167,8 +176,60 @@ enum AgentLoop {
             }
             return .json(name, args)
         }
-        if codeTools.contains(name) { return .code(name, t) }
+        if codeTools.contains(name) { return .code(name, unescapeOutsideStrings(t)) }
         return nil
+    }
+
+    /// `run_python>import math\\nprint(…)` arrives with "\\n" typed as two characters
+    /// (Xiaomi E2B, 2026-12-05: SyntaxError "unexpected character after line continuation").
+    /// Outside a string literal a backslash before n or t is never valid Python, so turn
+    /// those into a real line break or tab; inside quotes everything stays as written.
+    /// Mirrors Android unescapeOutsideStrings.
+    static func unescapeOutsideStrings(_ code: String) -> String {
+        let chars = Array(code)
+        var out = ""
+        var quote: Character? = nil
+        var i = 0
+        while i < chars.count {
+            let c = chars[i]
+            let next: Character? = i + 1 < chars.count ? chars[i + 1] : nil
+            if let q = quote {
+                if c == "\\", let n = next { out.append(c); out.append(n); i += 2; continue }
+                if c == q || c == "\n" { quote = nil }
+            } else if c == "\"" || c == "'" {
+                quote = c
+            } else if c == "\\", next == "n" {
+                out.append("\n"); i += 2; continue
+            } else if c == "\\", next == "t" {
+                out.append("\t"); i += 2; continue
+            }
+            out.append(c)
+            i += 1
+        }
+        return out
+    }
+
+    // ── Auto-run of a python block (mirrors Android autoRunPythonCall) ──────────
+
+    /// Asked for Python, E2B often writes a ```python block and a made-up "Output"
+    /// instead of calling run_python (pandas sum given as 75 and 564 on the Xiaomi;
+    /// the answer is 55). When the user asked for a Python result and the reply has
+    /// no tool call but a python block, a canonical run_python call for that code.
+    static func autoRunPythonCall(userText: String, reply: String) -> String? {
+        if hasToolCall(reply) { return nil }
+        let ci: NSString.CompareOptions = [.regularExpression, .caseInsensitive]
+        guard userText.range(of: #"\b(python|pandas|numpy|matplotlib|sympy|scipy)\b"#, options: ci) != nil,
+              userText.range(of: #"\b(how (do|can|would|should|to)|show me|explain|what does|example|write (me )?(a |an |the |some )?(python )?(code|script|function|program|class))\b"#,
+                             options: ci) == nil,
+              let re = try? NSRegularExpression(pattern: "```(?:python|py)[ \t]*\n(.*?)```",
+                                                options: [.dotMatchesLineSeparators, .caseInsensitive]),
+              let m = re.firstMatch(in: reply, range: NSRange(reply.startIndex..., in: reply)),
+              let r = Range(m.range(at: 1), in: reply) else { return nil }
+        let code = reply[r].trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !code.isEmpty,
+              let data = try? JSONSerialization.data(withJSONObject: ["name": "run_python", "args": ["code": code]]),
+              let json = String(data: data, encoding: .utf8) else { return nil }
+        return "<tool_call>" + json + "</tool_call>"
     }
 
     /// The code in `{code: "…"}` taken verbatim, quotes inside it and all; escapes undone.

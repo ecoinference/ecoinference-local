@@ -222,6 +222,39 @@ class AgentLoopTest {
         assertEquals("print(\"a\\n\")", PythonTools.extractCode("{\"code\":\"print(\\\"a\\\\n\\\")\", bad}"))
     }
 
+    @Test fun autoRunsPythonBlockWhenAskedForPython() {
+        val reply = "Here is the code:\n```python\nimport pandas as pd\nprint(\"a\\n\")\n```\n**Output:**\n```\n564\n```"
+        val call = autoRunPythonCall("Use Python with pandas to sum the squares of 1 to 5.", reply)!!
+        val (name, args) = parseToolCall(call.removePrefix("<tool_call>").removeSuffix("</tool_call>"))!!
+        assertEquals("run_python", name)
+        assertEquals("import pandas as pd\nprint(\"a\\n\")", codeOf(args))
+    }
+
+    @Test fun autoRunSkipsCodeQuestionsAndToolCalls() {
+        val reply = "```python\nprint(1)\n```"
+        assertEquals(null, autoRunPythonCall("How do I print in Python?", reply))
+        assertEquals(null, autoRunPythonCall("Write a Python function to reverse a list", reply))
+        assertEquals(null, autoRunPythonCall("What is 2 + 2?", reply))
+        assertEquals(null, autoRunPythonCall("Use Python to add 1 and 1", "<tool_call>run_python{}</tool_call> ```python\nx\n```"))
+        assertEquals(null, autoRunPythonCall("Use Python to add 1 and 1", "It is 2."))
+    }
+
+    @Test fun shorthandDropsJunkPrefixAndMapsAliases() {
+        val (name, args) = parseToolCall("call:tool_call>run_python{code: \"print(1)\"}")!!
+        assertEquals("run_python", name)
+        assertEquals("print(1)", codeOf(args))
+        val alias = parseToolCall("run_python_code>print(1/0)")!!
+        assertEquals("run_python", alias.first)
+        assertEquals("print(1/0)", codeOf(alias.second))
+    }
+
+    @Test fun rawCodeTurnsTypedNewlinesIntoLineBreaks() {
+        val (_, args) = parseToolCall("run_python>import math\\nprint(math.factorial(20))")!!
+        assertEquals("import math\nprint(math.factorial(20))", codeOf(args))
+        val (_, kept) = parseToolCall("run_python>print(\"a\\nb\")\\nprint('c\\td')")!!
+        assertEquals("print(\"a\\nb\")\nprint('c\\td')", codeOf(kept))
+    }
+
     private fun codeOf(args: String): String =
         kotlinx.serialization.json.Json.parseToJsonElement(args)
             .let { (it as kotlinx.serialization.json.JsonObject)["code"]!! }
