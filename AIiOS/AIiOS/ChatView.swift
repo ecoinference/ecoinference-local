@@ -622,6 +622,7 @@ struct ChatView: View {
                         // attempts — never show the raw <tool_call>/JSON fragment
                         // to the user (mirrors Android AgentLoop.kt's fallback).
                         chatLog.error("  tool call detected but failed to parse: \(response.prefix(200))")
+                        dlog("tool call parse FAILED for prompt=\(text.prefix(60)): \(response.prefix(200).replacingOccurrences(of: "\n", with: " ⏎ "))")
                         response = "Sorry, I couldn't parse the tool call."
                         break
                     }
@@ -669,6 +670,18 @@ struct ChatView: View {
                         scrollToBottom()
                     }
 
+                    // A tool that opened another app (Maps, Messages) needs no
+                    // second model call — reply with the tool's own line. The
+                    // tool result isn't added to the history: the engine sends
+                    // the history's user messages in order, so an unsent
+                    // tool-result message would be sent in place of the next
+                    // question.
+                    if let reply = ToolRegistry.shared.find(toolCall.toolName)?.replyWhenDone,
+                       !toolResultText.contains(#""error""#) {
+                        response = reply
+                        break
+                    }
+
                     // Append to history and add new assistant placeholder
                     taskHistory.append(InferenceMessage(role: "assistant", text: response))
                     taskHistory.append(AgentLoop.toolResultMessage(toolName: toolCall.toolName,
@@ -711,6 +724,12 @@ struct ChatView: View {
                    let shown = lastToolDisplay {
                     response = shown
                 }
+                let untrimmed = response.count
+                response = AgentLoop.trimRepetition(response)
+                if response.count != untrimmed {
+                    dlog("final reply: cut a repetition loop (\(untrimmed) → \(response.count) chars)")
+                }
+                dlog("final reply turn=\(turnIndex) chars=\(response.count): \(response.prefix(160).replacingOccurrences(of: "\n", with: " ⏎ "))")
                 taskHistory.append(InferenceMessage(role: "assistant", text: response))
                 guard !Task.isCancelled else { return }
                 let chartToAttach = pendingChart

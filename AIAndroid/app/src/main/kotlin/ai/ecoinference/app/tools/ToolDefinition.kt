@@ -14,4 +14,10 @@ data class ToolDefinition(
     val parametersDoc: String,
     val argsExample:   String,
     val execute:       suspend (args: String) -> ToolResult,
+    /**
+     * For tools that hand off to another app (maps, SMS): the reply to show
+     * when the tool succeeds, instead of asking the model again while this app
+     * sits in the background. Mirrors iOS ToolDefinition.replyWhenDone.
+     */
+    val replyWhenDone: String? = null,
 )
