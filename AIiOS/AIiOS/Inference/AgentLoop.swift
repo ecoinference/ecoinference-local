@@ -94,39 +94,26 @@ enum AgentLoop {
         // (iPhone, 2026-12-05). Mirrors Android convertNativeStrings.
         jsonStr = convertNativeStrings(jsonStr)
 
-        // Gemma native format: call:TOOLNAME{...}
-        if jsonStr.hasPrefix("call:") {
-            let afterCall = jsonStr.dropFirst(5) // strip "call:"
-            if let braceIdx = afterCall.firstIndex(of: "{") {
-                let toolName = String(afterCall[afterCall.startIndex..<braceIdx])
-                    .trimmingCharacters(in: .whitespaces)
-                let rawArgs  = String(afterCall[braceIdx...])
-                jsonStr = "{\"name\":\"\(toolName)\",\"args\":\(normalizeRelaxedJSON(rawArgs))}"
-            }
-        }
-
-        // Shorthand forms Android's parseToolCall already accepts: a bare
-        // name ("show_map", "call:show_map") or name{args} without "call:".
-        // A no-argument tool is the likeliest to come out this way — on the
-        // iPhone (2026-12-04) "Show me where I am on a map" failed to parse.
+        // The non-JSON forms the small models write (see parseShorthand).
         if !jsonStr.hasPrefix("{") {
-            var rest = Substring(jsonStr)
-            if rest.hasPrefix("call:") { rest = rest.dropFirst(5) }
-            let nameEnd = rest.firstIndex(where: { !($0.isLetter || $0.isNumber || $0 == "_") }) ?? rest.endIndex
-            let name = String(rest[..<nameEnd])
-            let tail = rest[nameEnd...].trimmingCharacters(in: .whitespacesAndNewlines)
-            if let first = name.first, first.isLetter || first == "_" {
-                if tail.isEmpty || tail == "{}" || tail == "()" {
-                    return ParsedToolCall(textBefore: textBefore, toolName: name, args: [:])
-                }
-                if tail.hasPrefix("{") {
-                    jsonStr = "{\"name\":\"\(name)\",\"args\":\(normalizeRelaxedJSON(tail))}"
-                }
+            switch parseShorthand(jsonStr) {
+            case .noArgs(let name):
+                return ParsedToolCall(textBefore: textBefore, toolName: name, args: [:])
+            case .code(let name, let code):
+                return ParsedToolCall(textBefore: textBefore, toolName: name, args: ["code": code])
+            case .json(let name, let args):
+                jsonStr = "{\"name\":\"\(name)\",\"args\":\(args)}"
+            case nil:
+                break
             }
         }
 
         // Multi-attempt JSON parse, each step progressively more aggressive at repair.
         if let result = tryParse(jsonStr, textBefore: textBefore)                { return result }
+        // Two calls in one reply — `{…open_url…},{…compute_geometry…}` (Xiaomi,
+        // E2B, 2026-12-05): take the first complete object.
+        if let first = firstJSONObject(jsonStr), first != jsonStr,
+           let result = tryParse(first, textBefore: textBefore)                  { return result }
         let escaped = escapeControlCharsInStrings(jsonStr)
         if let result = tryParse(escaped, textBefore: textBefore)                { return result }
         // Drops stray non-JSON tokens outside string literals — e.g. the model
@@ -142,6 +129,54 @@ enum AgentLoop {
     }
 
     // ── Internal helpers ──────────────────────────────────────────────────────
+
+    /// Tools whose only parameter is `code`: `run_python>print(1)` means {"code":"print(1)"}.
+    static let codeTools: Set<String> = ["run_python", "edit_image"]
+
+    enum Shorthand: Equatable {
+        case noArgs(String)
+        case json(String, String)      // name, args JSON text
+        case code(String, String)      // name, code
+    }
+
+    /// Parses the non-JSON call forms the small models write:
+    ///   name / call:name / name{} / name()          → no args
+    ///   name{…} / call:name{…}  (relaxed keys)
+    ///   name={…}, name:{…}, name,{…}                (Xiaomi E2B, 2026-12-05)
+    ///   run_python>code                             → code
+    /// Mirrors Android AgentLoop.parseShorthand.
+    static func parseShorthand(_ raw: String) -> Shorthand? {
+        var rest = Substring(raw.trimmingCharacters(in: .whitespacesAndNewlines))
+        if rest.hasPrefix("call:") { rest = rest.dropFirst(5) }
+        guard let first = rest.first, first.isLetter || first == "_" else { return nil }
+        let nameEnd = rest.firstIndex(where: { !($0.isLetter || $0.isNumber || $0 == "_") }) ?? rest.endIndex
+        let name = String(rest[..<nameEnd])
+        var tail = rest[nameEnd...]
+        while let c = tail.first, "=:,>".contains(c) || c.isWhitespace { tail = tail.dropFirst() }
+        let t = String(tail).trimmingCharacters(in: .whitespacesAndNewlines)
+        if t.isEmpty || t == "{}" || t == "()" { return .noArgs(name) }
+        if t.hasPrefix("{") { return .json(name, normalizeRelaxedJSON(firstJSONObject(t) ?? t)) }
+        if codeTools.contains(name) { return .code(name, t) }
+        return nil
+    }
+
+    /// The first complete `{…}` at the start of `s` (strings and escapes respected), or nil.
+    static func firstJSONObject(_ s: String) -> String? {
+        guard s.hasPrefix("{") else { return nil }
+        var depth = 0, inString = false, escape = false
+        for i in s.indices {
+            let c = s[i]
+            if escape { escape = false; continue }
+            if inString && c == "\\" { escape = true }
+            else if c == "\"" { inString.toggle() }
+            else if !inString && c == "{" { depth += 1 }
+            else if !inString && c == "}" {
+                depth -= 1
+                if depth == 0 { return String(s[...i]) }
+            }
+        }
+        return nil
+    }
 
     /// Replaces each `<|"|>value<|"|>` with a JSON string literal.
     static func convertNativeStrings(_ s: String) -> String {

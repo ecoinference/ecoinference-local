@@ -185,4 +185,20 @@ class AgentLoopTest {
         assertTrue(fixed, fixed.contains("\"lon1\":2.35") && fixed.contains("\"lat2\":52.52"))
         assertEquals("{\"message\":\"note:5 pm\"}", normaliseJsonKeys("{message:\"note:5 pm\"}"))
     }
+
+    // ── Xiaomi E2B call forms (2026-12-05; mirrors iOS) ─────────────────────
+
+    @Test fun parsesSeparatorAndCodeForms() {
+        assertEquals(Pair("toggle_torch", "{\"on\":true}"), parseToolCall("toggle_torch={\"on\":true}"))
+        val sms = parseNativeToolCall("call:send_sms,{\"to\":\"+15551234567\",\"message\":\"I'm late\"}")
+        assertEquals("send_sms", sms?.first)
+        assertTrue(sms!!.second.contains("I'm late"))
+        assertEquals(Pair("run_python", "{\"code\":\"import math\\nprint(math.factorial(5))\"}"),
+            parseToolCall("run_python>import math\nprint(math.factorial(5))"))
+        assertEquals(Pair("run_python", "{\"code\":\"print(1)\"}"), parseToolCall("run_python{\"code\":\"print(1)\"}<tool_call|>"))
+        assertEquals("get_battery",
+            parseToolCall("{\"name\":\"get_battery\",\"args\":{}},{\"name\":\"show_map\",\"args\":{}}}")?.first)
+        assertNull(parseToolCall("show map please"))
+        assertEquals(Pair("get_sun_times", "{}"), parseNativeToolCall("call:get_sun_times{}"))
+    }
 }
