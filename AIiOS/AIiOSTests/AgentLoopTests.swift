@@ -297,6 +297,40 @@ final class AgentLoopTests: XCTestCase {
                        "import pandas as pd\nprint(\"a\" + \"\\n\")\n")
     }
 
+    func testAutoRunsPythonBlockWhenAskedForPython() {
+        let reply = "Here is the code:\n```python\nimport pandas as pd\nprint(\"a\\n\")\n```\n**Output:**\n```\n564\n```"
+        let call = AgentLoop.autoRunPythonCall(userText: "Use Python with pandas to sum the squares of 1 to 5.", reply: reply)
+        let parsed = call.flatMap { AgentLoop.parse($0) }
+        XCTAssertEqual(parsed?.toolName, "run_python")
+        XCTAssertEqual(parsed?.args["code"] as? String, "import pandas as pd\nprint(\"a\\n\")")
+    }
+
+    func testAutoRunSkipsCodeQuestionsAndToolCalls() {
+        let reply = "```python\nprint(1)\n```"
+        XCTAssertNil(AgentLoop.autoRunPythonCall(userText: "How do I print in Python?", reply: reply))
+        XCTAssertNil(AgentLoop.autoRunPythonCall(userText: "Write a Python function to reverse a list", reply: reply))
+        XCTAssertNil(AgentLoop.autoRunPythonCall(userText: "What is 2 + 2?", reply: reply))
+        XCTAssertNil(AgentLoop.autoRunPythonCall(userText: "Use Python to add 1 and 1",
+                                                 reply: "<tool_call>run_python{}</tool_call> ```python\nx\n```"))
+        XCTAssertNil(AgentLoop.autoRunPythonCall(userText: "Use Python to add 1 and 1", reply: "It is 2."))
+    }
+
+    func testShorthandDropsJunkPrefixAndMapsAliases() {
+        let a = AgentLoop.parse("<tool_call>call:tool_call>run_python{code: \"print(1)\"}</tool_call>")
+        XCTAssertEqual(a?.toolName, "run_python")
+        XCTAssertEqual(a?.args["code"] as? String, "print(1)")
+        let b = AgentLoop.parse("<tool_call>run_python_code>print(1/0)</tool_call>")
+        XCTAssertEqual(b?.toolName, "run_python")
+        XCTAssertEqual(b?.args["code"] as? String, "print(1/0)")
+    }
+
+    func testRawCodeTurnsTypedNewlinesIntoLineBreaks() {
+        XCTAssertEqual(AgentLoop.parse("<tool_call>run_python>import math\\nprint(math.factorial(20))</tool_call>")?.args["code"] as? String,
+                       "import math\nprint(math.factorial(20))")
+        XCTAssertEqual(AgentLoop.parse("<tool_call>run_python>print(\"a\\nb\")\\nprint('c\\td')</tool_call>")?.args["code"] as? String,
+                       "print(\"a\\nb\")\nprint('c\\td')")
+    }
+
     func testShorthandKeepsCodeWithInnerQuotes() {
         let raw = "<tool_call>run_python{code: \"import matplotlib.pyplot as plt\nplt.title(\"Sine\")\nplt.show()\"}</tool_call>"
         XCTAssertEqual(AgentLoop.parse(raw)?.args["code"] as? String,

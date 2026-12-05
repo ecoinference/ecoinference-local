@@ -43,7 +43,16 @@ work:
   - A Python error now carries a hint: fix the code and call `run_python` again, don't guess.
 - **Verified on the Xiaomi (E2B):** bar chart, factorial, `1/0` (when it calls the tool), numpy
   (code ran and gave 12.315…).
-- **Still failing, model behaviour:** E2B often writes a ```python block plus a made-up
+- **Auto-run of python blocks (both platforms):** when the user asks for a Python result and
+  the first reply has no tool call but a ```python block, the app runs that block as
+  `run_python` and the model answers from the real output. Skipped for "how do I / show me /
+  explain / example / write a function" questions. Verified on the Xiaomi: pandas now
+  answers 55 from real output (it had faked 75 and 564).
+- **More parser forms:** `call:tool_call>run_python{…}` prefix junk; tool aliases inside the
+  shorthand forms (`run_python_code>…`); `\n` typed as two characters in `run_python>code`
+  outside string literals (`unescapeOutsideStrings`; unit-tested, not yet seen on device).
+- **Retry hint works:** factorial of 20 succeeded on the 4th attempt after three Python errors.
+- **Still failing, model behaviour:** before auto-run, E2B wrote a ```python block plus a made-up
   "Output" instead of calling the tool (pandas sum given as 75 and 564; the answer is 55);
   writes broken matplotlib code (`plt.タイトル`, `plt.grid_bar`) and after the error prints
   code rather than retrying, hint or not; copied 12.315 back as "2.3.155316140744".

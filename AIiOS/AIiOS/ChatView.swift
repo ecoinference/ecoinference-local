@@ -635,6 +635,11 @@ struct ChatView: View {
                     response = try inference.chat(messages: taskHistory)
                 }
                 chatLog.info("  chat() turn=\(turnIndex) chars=\(response.count)")
+                if ToolRegistry.shared.find("run_python") != nil,
+                   let call = AgentLoop.autoRunPythonCall(userText: text, reply: response) {
+                    dlog("no tool call but the user asked for Python — running the reply's python block")
+                    response = call
+                }
 
                 // ── Agentic tool loop ─────────────────────────────────────────
                 for iteration in 0..<AgentLoop.maxIterations {

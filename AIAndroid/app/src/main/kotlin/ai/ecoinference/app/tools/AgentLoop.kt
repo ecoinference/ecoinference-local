@@ -158,8 +158,19 @@ fun runAgentLoop(
         val decodeRate = if (decodeMs > 0 && chunkCount > 1) (chunkCount - 1) * 1000.0 / decodeMs else 0.0
         Log.i(TAG, "benchmark: TTFT=%.3fs  decode=%.1f chunks/s (%d chunks, %.3fs total)"
             .format(ttftMs / 1000.0, decodeRate, chunkCount, (endNanos - startNanos) / 1_000_000_000.0))
-        val response = trimRepetition(sb.toString()).trim()
+        var response = trimRepetition(sb.toString()).trim()
         Log.d(TAG, "Model response (iter=$iterations):\n$response")
+
+        // Asked for Python, E2B often writes a ```python block and a made-up
+        // "Output" instead of calling run_python (pandas sum given as 75 and 564
+        // on the Xiaomi; the answer is 55). Run its code for real instead.
+        if (iterations == 0 && ToolRegistry.find("run_python") != null) {
+            val userText = history.lastOrNull { it.role == "user" }?.text.orEmpty()
+            autoRunPythonCall(userText, response)?.let {
+                Log.d(TAG, "No tool call but the user asked for Python — running the reply's python block")
+                response = it
+            }
+        }
 
         // Try format A first, then format B
         val (matchRaw, nativeFormat) = run {
@@ -294,6 +305,30 @@ fun runAgentLoop(
     Log.d(TAG, "runAgentLoop done after $iterations iteration(s)")
 }
 
+// ── Auto-run of a python block (mirrors iOS AgentLoop.autoRunPythonCall) ───────
+
+private val PY_BLOCK_RE = Regex("```(?:python|py)[ \\t]*\\n(.*?)```",
+    setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
+private val WANTS_PYTHON_RE = Regex("""\b(python|pandas|numpy|matplotlib|sympy|scipy)\b""", RegexOption.IGNORE_CASE)
+/** Asking to see or learn code, not for a result: leave the reply as it is. */
+private val JUST_SHOW_RE = Regex(
+    """\b(how (do|can|would|should|to)|show me|explain|what does|example|write (me )?(a |an |the |some )?(python )?(code|script|function|program|class))\b""",
+    RegexOption.IGNORE_CASE)
+
+/**
+ * When the user asked for a Python result and the reply has no tool call but a
+ * ```python block, a canonical run_python call for that code; otherwise null.
+ */
+internal fun autoRunPythonCall(userText: String, reply: String): String? {
+    if (reply.contains("<tool_call>") || reply.contains("<|tool_call>") || isBareNativeCall(reply)) return null
+    if (!WANTS_PYTHON_RE.containsMatchIn(userText) || JUST_SHOW_RE.containsMatchIn(userText)) return null
+    val code = PY_BLOCK_RE.find(reply)?.groupValues?.get(1)?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    val args = kotlinx.serialization.json.buildJsonObject {
+        put("code", kotlinx.serialization.json.JsonPrimitive(code))
+    }
+    return "<tool_call>{\"name\":\"run_python\",\"args\":$args}</tool_call>"
+}
+
 // ── Format A parser ───────────────────────────────────────────────────────────
 
 /**
@@ -343,10 +378,18 @@ private fun stripTrailingCloseTag(s: String): String = s.trim().replace(TRAILING
  *   run_python>code                            → {"code": code}
  * Mirrors iOS AgentLoop.parseShorthand.
  */
+/** Names small models use for run_python. Mirrors iOS AgentLoop.toolAliases. */
+internal val TOOL_ALIASES = mapOf("run_python_code" to "run_python", "python" to "run_python",
+    "run_code" to "run_python", "execute_python" to "run_python")
+
+/** Junk before the tool name: `call:tool_call>run_python{…}` (Xiaomi E2B, 2026-12-05). */
+private val SHORTHAND_PREFIX_RE = Regex("""^(?:\s*(?:call:|<?\|?tool_call\|?>))+""")
+
 internal fun parseShorthand(rawIn: String): Pair<String, String>? {
-    val rest = stripTrailingCloseTag(rawIn).removePrefix("call:")
-    val name = TOOL_NAME_RE.find(rest)?.value ?: return null
-    val tail = rest.substring(name.length).trimStart { it in "=:,>" || it.isWhitespace() }.trim()
+    val rest = SHORTHAND_PREFIX_RE.replace(stripTrailingCloseTag(rawIn), "").trimStart()
+    val written = TOOL_NAME_RE.find(rest)?.value ?: return null
+    val name = TOOL_ALIASES[written] ?: written
+    val tail = rest.substring(written.length).trimStart { it in "=:,>" || it.isWhitespace() }.trim()
     if (tail.isEmpty() || tail == "{}" || tail == "()") return Pair(name, "{}")
     if (tail.startsWith("{")) {
         val obj = firstJsonObject(tail) ?: tail
@@ -368,9 +411,37 @@ internal fun parseShorthand(rawIn: String): Pair<String, String>? {
         return Pair(name, "{}")
     }
     if (name in CODE_TOOLS) {
-        return Pair(name, "{\"code\":" + kotlinx.serialization.json.JsonPrimitive(tail).toString() + "}")
+        val code = unescapeOutsideStrings(tail)
+        return Pair(name, "{\"code\":" + kotlinx.serialization.json.JsonPrimitive(code).toString() + "}")
     }
     return null
+}
+
+/**
+ * `run_python>import math\\nprint(…)` arrives with "\\n" typed as two characters
+ * (Xiaomi E2B, 2026-12-05: SyntaxError "unexpected character after line continuation").
+ * Outside a string literal a backslash before n or t is never valid Python, so turn
+ * those into a real line break or tab; inside quotes everything stays as written.
+ * Mirrors iOS AgentLoop.unescapeOutsideStrings.
+ */
+internal fun unescapeOutsideStrings(code: String): String {
+    val out = StringBuilder(code.length)
+    var quote: Char? = null
+    var i = 0
+    while (i < code.length) {
+        val c = code[i]
+        val next = code.getOrNull(i + 1)
+        when {
+            quote != null && c == '\\' && next != null -> { out.append(c).append(next); i += 2; continue }
+            quote != null && (c == quote || c == '\n') -> quote = null
+            quote == null && (c == '"' || c == '\'') -> quote = c
+            quote == null && c == '\\' && next == 'n' -> { out.append('\n'); i += 2; continue }
+            quote == null && c == '\\' && next == 't' -> { out.append('\t'); i += 2; continue }
+        }
+        out.append(c)
+        i++
+    }
+    return out.toString()
 }
 
 private val LOOSE_CODE_RE = Regex("""^\{\s*"?code"?\s*:\s*"(.*)"\s*\}$""", RegexOption.DOT_MATCHES_ALL)
