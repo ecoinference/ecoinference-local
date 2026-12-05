@@ -100,8 +100,13 @@ final class ToolRegistry {
     var all:        [ToolDefinition] { tools }
     var hasTools:   Bool             { !tools.isEmpty }
 
+    /// Names small models use for run_python. Mirrors Android ToolRegistry.aliases.
+    static let aliases = ["run_python_code": "run_python", "python": "run_python",
+                          "run_code": "run_python", "execute_python": "run_python"]
+
     func find(_ name: String) -> ToolDefinition? {
-        tools.first { $0.name == name }
+        let target = Self.aliases[name] ?? name
+        return tools.first { $0.name == name } ?? tools.first { $0.name == target }
     }
 
     // ── System-prompt block ───────────────────────────────────────────────────

@@ -282,4 +282,24 @@ final class AgentLoopTests: XCTestCase {
         XCTAssertEqual(two?.toolName, "get_battery")
         XCTAssertNil(AgentLoop.parse("<tool_call>show map please</tool_call>"))
     }
+
+    func testShorthandKeepsMultiLineCode() {
+        let raw = "<tool_call>run_python{code: \"import numpy as np\nx = np.array([4, 8])\nprint(x.mean())\"}</tool_call>"
+        let call = AgentLoop.parse(raw)
+        XCTAssertEqual(call?.toolName, "run_python")
+        XCTAssertEqual(call?.args["code"] as? String, "import numpy as np\nx = np.array([4, 8])\nprint(x.mean())")
+    }
+
+    func testRawCodeKeepsBackslashNInStrings() {
+        // Seen on the Xiaomi (E2B): real line breaks plus a Python "\n" literal.
+        let raw = "<tool_call>run_python{code\":\"import pandas as pd\nprint(\"a\" + \"\\n\")\n\"}</tool_call>"
+        XCTAssertEqual(AgentLoop.parse(raw)?.args["code"] as? String,
+                       "import pandas as pd\nprint(\"a\" + \"\\n\")\n")
+    }
+
+    func testShorthandKeepsCodeWithInnerQuotes() {
+        let raw = "<tool_call>run_python{code: \"import matplotlib.pyplot as plt\nplt.title(\"Sine\")\nplt.show()\"}</tool_call>"
+        XCTAssertEqual(AgentLoop.parse(raw)?.args["code"] as? String,
+                       "import matplotlib.pyplot as plt\nplt.title(\"Sine\")\nplt.show()")
+    }
 }

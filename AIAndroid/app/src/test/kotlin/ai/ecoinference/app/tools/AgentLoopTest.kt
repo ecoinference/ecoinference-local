@@ -201,4 +201,29 @@ class AgentLoopTest {
         assertNull(parseToolCall("show map please"))
         assertEquals(Pair("get_sun_times", "{}"), parseNativeToolCall("call:get_sun_times{}"))
     }
+
+    @Test fun shorthandKeepsMultiLineCode() {
+        val raw = "run_python{code: \"import numpy as np\nx = np.array([4, 8])\nprint(x.mean())\"}"
+        val (name, args) = parseToolCall(raw)!!
+        assertEquals("run_python", name)
+        assertEquals("import numpy as np\nx = np.array([4, 8])\nprint(x.mean())", codeOf(args))
+        val quoted = parseToolCall("run_python{code: \"import matplotlib.pyplot as plt\nplt.title(\"Sine\")\nplt.show()\"}")!!
+        assertEquals("import matplotlib.pyplot as plt\nplt.title(\"Sine\")\nplt.show()", codeOf(quoted.second))
+    }
+
+    @Test fun rawCodeKeepsBackslashNInStrings() {
+        // Seen on the Xiaomi (E2B): real line breaks plus a Python "\n" literal.
+        val raw = "run_python{code\":\"import pandas as pd\nprint(\"a\" + \"\\n\")\n\"}"
+        assertEquals("import pandas as pd\nprint(\"a\" + \"\\n\")\n", codeOf(parseToolCall(raw)!!.second))
+    }
+
+    @Test fun pythonToolKeepsBackslashNLiteral() {
+        assertEquals("print(\"a\\n\")", PythonTools.extractCode("{\"code\":\"print(\\\"a\\\\n\\\")\"}"))
+        assertEquals("print(\"a\\n\")", PythonTools.extractCode("{\"code\":\"print(\\\"a\\\\n\\\")\", bad}"))
+    }
+
+    private fun codeOf(args: String): String =
+        kotlinx.serialization.json.Json.parseToJsonElement(args)
+            .let { (it as kotlinx.serialization.json.JsonObject)["code"]!! }
+            .let { (it as kotlinx.serialization.json.JsonPrimitive).content }
 }

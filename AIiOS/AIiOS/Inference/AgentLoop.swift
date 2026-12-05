@@ -155,9 +155,38 @@ enum AgentLoop {
         while let c = tail.first, "=:,>".contains(c) || c.isWhitespace { tail = tail.dropFirst() }
         let t = String(tail).trimmingCharacters(in: .whitespacesAndNewlines)
         if t.isEmpty || t == "{}" || t == "()" { return .noArgs(name) }
-        if t.hasPrefix("{") { return .json(name, normalizeRelaxedJSON(firstJSONObject(t) ?? t)) }
+        if t.hasPrefix("{") {
+            let args = normalizeRelaxedJSON(firstJSONObject(t) ?? t)
+            // Code with unescaped quotes inside — plt.title("Sine") ends the JSON
+            // string early (Xiaomi E2B, 2026-12-05): for a code-only tool, take
+            // everything between `code: "` and the closing `"}` as the code.
+            if codeTools.contains(name),
+               (try? JSONSerialization.jsonObject(with: Data(escapeControlCharsInStrings(args).utf8))) == nil,
+               let code = looseCode(t) {
+                return .code(name, code)
+            }
+            return .json(name, args)
+        }
         if codeTools.contains(name) { return .code(name, t) }
         return nil
+    }
+
+    /// The code in `{code: "…"}` taken verbatim, quotes inside it and all; escapes undone.
+    /// Mirrors Android looseCode.
+    static func looseCode(_ obj: String) -> String? {
+        let t = obj.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let re = try? NSRegularExpression(pattern: #"^\{\s*"?code"?\s*:\s*"(.*)"\s*\}$"#,
+                                                options: [.dotMatchesLineSeparators]),
+              let m = re.firstMatch(in: t, range: NSRange(t.startIndex..., in: t)),
+              let r = Range(m.range(at: 1), in: t) else { return nil }
+        let body = String(t[r])
+        // Real line breaks mean the model wrote the code raw: a "\n" inside it then belongs
+        // to a Python string literal and must stay as written.
+        if body.contains("\n") { return body }
+        return body
+            .replacingOccurrences(of: #"\n"#, with: "\n")
+            .replacingOccurrences(of: #"\t"#, with: "\t")
+            .replacingOccurrences(of: #"\""#, with: "\"")
     }
 
     /// The first complete `{…}` at the start of `s` (strings and escapes respected), or nil.
