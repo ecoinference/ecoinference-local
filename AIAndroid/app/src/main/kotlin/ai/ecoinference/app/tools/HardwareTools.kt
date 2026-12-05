@@ -167,6 +167,7 @@ object HardwareTools {
             description   = "Gets the current GPS location and opens it in the device maps app.",
             parametersDoc = "(no parameters)",
             argsExample   = "{}",
+            replyWhenDone = "Opened Maps at your current location.",
             execute       = { _ ->
                 withContext(Dispatchers.IO) {
                     try {
@@ -221,6 +222,7 @@ object HardwareTools {
             description   = "Opens the SMS composer with a pre-filled recipient and message. User must tap Send.",
             parametersDoc = "to: string (phone number), message: string",
             argsExample   = "{\"to\":\"+15551234567\",\"message\":\"Hello!\"}",
+            replyWhenDone = "Opened Messages with your text — tap Send to send it.",
             execute       = { args ->
                 val (to, message) = parseSmsArgs(args)
                 if (to.isBlank())      return@ToolDefinition ToolResult.Text("""{"error":"'to' is required"}""")

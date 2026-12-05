@@ -32,6 +32,29 @@ work:
 
 ## Mobile (iOS + Android)
 
+### 2026-12-04 — Reply loops, map/SMS replies, sun times from the phone's location
+
+From an iPhone retest. All mirrored iOS + Android unless noted; unit tests green
+(iOS 65/65, Android all suites), installed on the iPhone.
+
+- **"and the and the…" loop:** after `show_map` the follow-up model call ran 82 s
+  while the app was behind Maps and the reply looped. Replies are now cut at the
+  first copy of a phrase repeated back to back (≥4 times over ≥8 words, or a 5+
+  word phrase 3 times) — `AgentLoop.trimRepetition`; Android also stops the
+  stream as soon as a loop appears.
+- **Map and SMS reply directly:** `ToolDefinition.replyWhenDone` — a tool that
+  opens another app answers with a fixed line instead of a second model call.
+  Verified on the iPhone: SMS turn took 2 s ("Opened Messages with your text —
+  tap Send to send it.", recipient and `&`/`+` text correct).
+- **Sun/dawn tools use the phone's location** when the model gives no or 0,0
+  coordinates (it passed 0,0 before); negative day length fixed. Verified on the
+  iPhone: "When is sunset today?" → 16:36, day length 558 min (Iowa).
+- **iOS parser accepts shorthand tool calls** (bare `show_map`, `call:show_map`,
+  `name{…}`), as Android already did — "Show me where I am on a map" failed to
+  parse in the retest. Raw text is now logged on a parse failure. Map retest pending.
+- **iOS debug log records each final reply** (first 160 chars), so problems like
+  the earlier silent SMS turn are visible.
+
 ### 2026-12-03 — Router false-cloud on factual questions; cloud fallback; SMS encoding
 
 Reported from the iPhone: plain questions ("What is the capital of England?") went to the

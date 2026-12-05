@@ -113,6 +113,7 @@ enum HardwareTools {
             description:   "Gets the current GPS location and opens it in the device Maps app.",
             parametersDoc: "(no parameters)",
             argsExample:   "{}",
+            replyWhenDone: "Opened Maps at your current location.",
             execute: { _ in
                 do {
                     let loc = try await LocationService.shared.requestLocation()
@@ -139,6 +140,7 @@ enum HardwareTools {
             description:   "Opens the Messages app pre-filled with a recipient and message. User must tap Send.",
             parametersDoc: "to: string (phone number), message: string",
             argsExample:   "{\"to\":\"+15551234567\",\"message\":\"Hello!\"}",
+            replyWhenDone: "Opened Messages with your text — tap Send to send it.",
             execute: { args in
                 guard let to = args["to"] as? String, !to.isEmpty else {
                     return .text(#"{"error":"'to' is required"}"#)

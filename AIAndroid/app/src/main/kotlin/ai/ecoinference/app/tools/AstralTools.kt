@@ -16,10 +16,37 @@ import kotlin.math.*
  */
 object AstralTools {
 
-    fun register() {
+    fun register(context: android.content.Context) {
         registerMoonPhase()
-        registerSunTimes()
-        registerDawnDusk()
+        registerSunTimes(context)
+        registerDawnDusk(context)
+    }
+
+    /**
+     * The coordinates the model gave, if they are real; otherwise this phone's
+     * location. The model can't know where the phone is, and on the iPhone
+     * (2026-12-04) it passed 0,0 for "When is sunset today?" — so 0,0 and
+     * missing values both mean "here". Mirrors iOS AstralTools.coordinates.
+     * Returns the coordinates, or an error message.
+     */
+    private suspend fun coordinates(context: android.content.Context, args: String): Pair<Pair<Double, Double>?, String?> {
+        val lat = extractDouble(args, "latitude")
+        val lon = extractDouble(args, "longitude")
+        if (lat != null && lon != null && abs(lat) <= 90 && abs(lon) <= 180 &&
+            !(abs(lat) < 0.01 && abs(lon) < 0.01)) return Pair(lat to lon, null)
+        return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            try {
+                val client = com.google.android.gms.location.LocationServices.getFusedLocationProviderClient(context)
+                @Suppress("MissingPermission")
+                val loc = com.google.android.gms.tasks.Tasks.await(
+                    client.getCurrentLocation(com.google.android.gms.location.Priority.PRIORITY_BALANCED_POWER_ACCURACY, null)
+                )
+                if (loc != null) Pair(loc.latitude to loc.longitude, null)
+                else Pair(null, "Couldn't get this device's location.")
+            } catch (e: Exception) {
+                Pair(null, "Couldn't get this device's location: ${e.message}")
+            }
+        }
     }
 
     // ── Moon phase ────────────────────────────────────────────────────────────
@@ -37,15 +64,16 @@ object AstralTools {
         ))
     }
 
-    private fun registerSunTimes() {
+    private fun registerSunTimes(context: android.content.Context) {
         ToolRegistry.register(ToolDefinition(
             name          = "get_sun_times",
-            description   = "Returns sunrise, solar noon, and sunset times for the given coordinates and today's date.",
-            parametersDoc = "latitude: number, longitude: number",
-            argsExample   = "{\"latitude\":37.7749,\"longitude\":-122.4194}",
+            description   = "Returns today's sunrise, solar noon, and sunset — for this device's location unless coordinates are given.",
+            parametersDoc = "latitude: number, longitude: number (both optional — omit them for this device's location)",
+            argsExample   = "{}",
             execute       = { args ->
-                val lat = extractDouble(args, "latitude")  ?: return@ToolDefinition ToolResult.Text("""{"error":"latitude required"}""")
-                val lon = extractDouble(args, "longitude") ?: return@ToolDefinition ToolResult.Text("""{"error":"longitude required"}""")
+                val (place, err) = coordinates(context, args)
+                if (place == null) return@ToolDefinition ToolResult.Text("""{"error":"${err ?: "no location"}"}""")
+                val (lat, lon) = place
                 val tz  = java.util.TimeZone.getDefault()
                 val cal = java.util.Calendar.getInstance(tz)
                 val year  = cal.get(java.util.Calendar.YEAR)
@@ -61,15 +89,16 @@ object AstralTools {
         ))
     }
 
-    private fun registerDawnDusk() {
+    private fun registerDawnDusk(context: android.content.Context) {
         ToolRegistry.register(ToolDefinition(
             name          = "get_dawn_dusk",
-            description   = "Returns civil dawn/dusk and nautical dawn/dusk for today at the given coordinates.",
-            parametersDoc = "latitude: number, longitude: number",
-            argsExample   = "{\"latitude\":37.7749,\"longitude\":-122.4194}",
+            description   = "Returns today's civil and nautical dawn/dusk — for this device's location unless coordinates are given.",
+            parametersDoc = "latitude: number, longitude: number (both optional — omit them for this device's location)",
+            argsExample   = "{}",
             execute       = { args ->
-                val lat = extractDouble(args, "latitude")  ?: return@ToolDefinition ToolResult.Text("""{"error":"latitude required"}""")
-                val lon = extractDouble(args, "longitude") ?: return@ToolDefinition ToolResult.Text("""{"error":"longitude required"}""")
+                val (place, err) = coordinates(context, args)
+                if (place == null) return@ToolDefinition ToolResult.Text("""{"error":"${err ?: "no location"}"}""")
+                val (lat, lon) = place
                 val tz  = java.util.TimeZone.getDefault()
                 val cal = java.util.Calendar.getInstance(tz)
                 val year  = cal.get(java.util.Calendar.YEAR)
@@ -146,7 +175,9 @@ object AstralTools {
         val rise = sunEvent(lat, lon, year, month, day, tzOffset, rising = true,  zenith = 90.833) ?: return null
         val set  = sunEvent(lat, lon, year, month, day, tzOffset, rising = false, zenith = 90.833) ?: return null
         val noon = (rise + set) / 2.0
-        val dayLen = ((set - rise) * 60).roundToInt()
+        // Hours wrap at midnight far from the phone's time zone; keep the
+        // length in 0..<1440 (was -713 for lat/lon 0,0). Mirrors iOS.
+        val dayLen = (((set - rise) * 60).roundToInt() % 1440 + 1440) % 1440
         return SunTimesResult(
             sunrise          = decimalHoursToHHmm(rise),
             solarNoon        = decimalHoursToHHmm(noon),

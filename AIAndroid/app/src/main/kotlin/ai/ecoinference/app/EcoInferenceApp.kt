@@ -35,7 +35,7 @@ class EcoInferenceApp : Application() {
         InferenceService.getInstance(this)
         // Register agentic tools (no outbound internet — all on-device)
         HardwareTools.register(this)
-        AstralTools.register()
+        AstralTools.register(this)
         MathTools.register()
         ChartTools.register()
         UrlTools.register(this)

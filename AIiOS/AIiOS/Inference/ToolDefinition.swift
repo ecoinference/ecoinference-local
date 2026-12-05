@@ -13,6 +13,12 @@ struct ToolDefinition {
     let parametersDoc:   String
     /// Example args JSON for the system prompt, e.g. "{}".
     let argsExample:     String
+    /// For tools that hand off to another app (Maps, Messages): the reply to
+    /// show when the tool succeeds, instead of asking the model again. That
+    /// follow-up call runs while this app is in the background behind the
+    /// other app — on the iPhone (2026-12-04) it took 82 s after show_map and
+    /// the model looped ("and the and the…").
+    var replyWhenDone:   String? = nil
     /// The app-side function that performs the action and returns a ToolResult.
     /// .text  → JSON/string the model reads.
     /// .image → PNG chart for the UI; caption goes to the model.

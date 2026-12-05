@@ -84,6 +84,26 @@ enum AgentLoop {
             }
         }
 
+        // Shorthand forms Android's parseToolCall already accepts: a bare
+        // name ("show_map", "call:show_map") or name{args} without "call:".
+        // A no-argument tool is the likeliest to come out this way — on the
+        // iPhone (2026-12-04) "Show me where I am on a map" failed to parse.
+        if !jsonStr.hasPrefix("{") {
+            var rest = Substring(jsonStr)
+            if rest.hasPrefix("call:") { rest = rest.dropFirst(5) }
+            let nameEnd = rest.firstIndex(where: { !($0.isLetter || $0.isNumber || $0 == "_") }) ?? rest.endIndex
+            let name = String(rest[..<nameEnd])
+            let tail = rest[nameEnd...].trimmingCharacters(in: .whitespacesAndNewlines)
+            if let first = name.first, first.isLetter || first == "_" {
+                if tail.isEmpty || tail == "{}" || tail == "()" {
+                    return ParsedToolCall(textBefore: textBefore, toolName: name, args: [:])
+                }
+                if tail.hasPrefix("{") {
+                    jsonStr = "{\"name\":\"\(name)\",\"args\":\(normalizeRelaxedJSON(tail))}"
+                }
+            }
+        }
+
         // Multi-attempt JSON parse, each step progressively more aggressive at repair.
         if let result = tryParse(jsonStr, textBefore: textBefore)                { return result }
         let escaped = escapeControlCharsInStrings(jsonStr)
@@ -260,5 +280,43 @@ enum AgentLoop {
                   "The tool has completed. Respond with a brief natural-language summary of the result. " +
                   "Do NOT call any more tools."
         )
+    }
+
+    // MARK: - Repetition loops
+
+    /// The on-device model sometimes falls into a loop and repeats a phrase
+    /// until it runs out of tokens ("and the and the and the…", seen on the
+    /// iPhone 2026-12-04 after show_map). The iOS engine can't stop it midway
+    /// (send_message is blocking), so cut the reply at the end of the phrase's
+    /// first occurrence. A loop is a phrase of 1–20 words repeated back to back
+    /// at least 4 times covering 8+ words, or a 5+ word phrase 3 times.
+    /// Mirrors Android AgentLoop.kt trimRepetition.
+    static func trimRepetition(_ text: String) -> String {
+        guard let cut = repetitionCut(text) else { return text }
+        let kept = String(text[..<cut]).trimmingCharacters(in: .whitespacesAndNewlines)
+        return kept + "…"
+    }
+
+    /// End of the first occurrence of the earliest looping phrase, or nil.
+    static func repetitionCut(_ text: String) -> String.Index? {
+        guard let re = try? NSRegularExpression(pattern: "[\\p{L}\\p{N}']+") else { return nil }
+        let ns = text as NSString
+        let matches = re.matches(in: text, range: NSRange(location: 0, length: ns.length))
+        let words = matches.map { ns.substring(with: $0.range).lowercased() }
+        let ends  = matches.map { $0.range.location + $0.range.length }
+        let w = words.count
+        for i in 0..<w {
+            for n in 1...20 where i + 2 * n <= w {
+                var c = 1
+                while i + (c + 1) * n <= w,
+                      words[(i + c * n)..<(i + (c + 1) * n)].elementsEqual(words[i..<(i + n)]) {
+                    c += 1
+                }
+                if (c >= 4 && c * n >= 8) || (n >= 5 && c >= 3) {
+                    return Range(NSRange(location: 0, length: ends[i + n - 1]), in: text)?.upperBound
+                }
+            }
+        }
+        return nil
     }
 }

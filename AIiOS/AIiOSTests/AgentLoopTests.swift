@@ -167,4 +167,46 @@ final class AgentLoopTests: XCTestCase {
         XCTAssertFalse(msg.text.contains("truncated"))
         XCTAssertTrue(msg.text.contains(small))
     }
+
+    // MARK: - Repetition loops
+
+    func testTrimRepetitionCutsAndTheLoop() {
+        let loop = "You are near Cedar Rapids, Iowa, and the" + String(repeating: " and the", count: 40)
+        XCTAssertEqual(AgentLoop.trimRepetition(loop), "You are near Cedar Rapids, Iowa, and the…")
+    }
+
+    func testTrimRepetitionCutsRepeatedSentence() {
+        let s = "Sunset is at 5:12 PM today. Sunset is at 5:12 PM today. Sunset is at 5:12 PM today."
+        XCTAssertEqual(AgentLoop.trimRepetition(s), "Sunset is at 5:12 PM today…")
+    }
+
+    func testTrimRepetitionLeavesNormalText() {
+        for s in ["Paris is the capital of France.",
+                  "It was very, very, very good.",
+                  "Bye bye!",
+                  "| a | b |\n|---|---|\n| 1 | 2 |\n| 3 | 4 |",
+                  ""] {
+            XCTAssertEqual(AgentLoop.trimRepetition(s), s)
+        }
+    }
+
+    // MARK: - Shorthand tool calls (mirrors Android parseToolCall)
+
+    func testParseBareToolName() {
+        for raw in ["<tool_call>show_map</tool_call>",
+                    "<tool_call>call:show_map</tool_call>",
+                    "<|tool_call>call:show_map{}<tool_call|>",
+                    "<tool_call>show_map{}</tool_call>",
+                    "<tool_call>show_map()</tool_call>"] {
+            let call = AgentLoop.parse(raw)
+            XCTAssertEqual(call?.toolName, "show_map", raw)
+            XCTAssertEqual(call?.args.count, 0, raw)
+        }
+    }
+
+    func testParseNameWithArgsWithoutCallPrefix() {
+        let call = AgentLoop.parse(#"<tool_call>get_sun_times{"latitude":41.8,"longitude":-91.6}</tool_call>"#)
+        XCTAssertEqual(call?.toolName, "get_sun_times")
+        XCTAssertEqual(call?.args["latitude"] as? Double, 41.8)
+    }
 }

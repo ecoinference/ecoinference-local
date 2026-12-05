@@ -143,4 +143,23 @@ class AgentLoopTest {
         assertTrue(truncated.contains("truncated"))
         assertTrue(truncated.length < huge.length)
     }
+
+    // ── Repetition loops (mirrors iOS AgentLoopTests) ────────────────────────
+
+    @Test fun trimRepetitionCutsAndTheLoop() {
+        val loop = "You are near Cedar Rapids, Iowa, and the" + " and the".repeat(40)
+        assertEquals("You are near Cedar Rapids, Iowa, and the…", trimRepetition(loop))
+    }
+
+    @Test fun trimRepetitionCutsRepeatedSentence() {
+        val s = "Sunset is at 5:12 PM today. Sunset is at 5:12 PM today. Sunset is at 5:12 PM today."
+        assertEquals("Sunset is at 5:12 PM today…", trimRepetition(s))
+    }
+
+    @Test fun trimRepetitionLeavesNormalText() {
+        for (s in listOf("Paris is the capital of France.", "It was very, very, very good.", "Bye bye!",
+                         "| a | b |\n|---|---|\n| 1 | 2 |\n| 3 | 4 |", "")) {
+            assertEquals(s, trimRepetition(s))
+        }
+    }
 }

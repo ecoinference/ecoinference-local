@@ -35,12 +35,16 @@ enum AstralTools {
     private static func registerSunTimes() {
         ToolRegistry.shared.register(ToolDefinition(
             name:          "get_sun_times",
-            description:   "Returns sunrise, solar noon, and sunset times for the given coordinates and today's date.",
-            parametersDoc: "latitude: number, longitude: number",
-            argsExample:   "{\"latitude\":37.7749,\"longitude\":-122.4194}",
+            description:   "Returns today's sunrise, solar noon, and sunset — for this device's location unless coordinates are given.",
+            parametersDoc: "latitude: number, longitude: number (both optional — omit them for this device's location)",
+            argsExample:   "{}",
             execute: { args in
-                guard let lat = args.toolDouble("latitude") else { return .text(#"{"error":"latitude required"}"#) }
-                guard let lon = args.toolDouble("longitude") else { return .text(#"{"error":"longitude required"}"#) }
+                let place: (lat: Double, lon: Double)
+                switch await coordinates(args) {
+                case .success(let c): place = c
+                case .failure(let e): return .text(#"{"error":"\#(e.message)"}"#)
+                }
+                let lat = place.lat, lon = place.lon
                 let tz     = TimeZone.current
                 let cal    = Calendar.current
                 let now    = Date()
@@ -61,12 +65,16 @@ enum AstralTools {
     private static func registerDawnDusk() {
         ToolRegistry.shared.register(ToolDefinition(
             name:          "get_dawn_dusk",
-            description:   "Returns civil dawn/dusk and nautical dawn/dusk for today at the given coordinates.",
-            parametersDoc: "latitude: number, longitude: number",
-            argsExample:   "{\"latitude\":37.7749,\"longitude\":-122.4194}",
+            description:   "Returns today's civil and nautical dawn/dusk — for this device's location unless coordinates are given.",
+            parametersDoc: "latitude: number, longitude: number (both optional — omit them for this device's location)",
+            argsExample:   "{}",
             execute: { args in
-                guard let lat = args.toolDouble("latitude") else { return .text(#"{"error":"latitude required"}"#) }
-                guard let lon = args.toolDouble("longitude") else { return .text(#"{"error":"longitude required"}"#) }
+                let place: (lat: Double, lon: Double)
+                switch await coordinates(args) {
+                case .success(let c): place = c
+                case .failure(let e): return .text(#"{"error":"\#(e.message)"}"#)
+                }
+                let lat = place.lat, lon = place.lon
                 let tz    = TimeZone.current
                 let cal   = Calendar.current
                 let now   = Date()
@@ -118,6 +126,27 @@ enum AstralTools {
                                daysIntoCycle: cycle, daysToFull: daysToFull, daysToNew: daysToNew)
     }
 
+    // MARK: - Where
+
+    struct LocationError: Error { let message: String }
+
+    /// The coordinates the model gave, if they are real; otherwise this
+    /// phone's location. The model can't know where the phone is, and on the
+    /// iPhone (2026-12-04) it passed 0,0 for "When is sunset today?" — a point
+    /// in the Atlantic — so 0,0 and missing values both mean "here".
+    private static func coordinates(_ args: [String: Any]) async -> Result<(lat: Double, lon: Double), LocationError> {
+        if let lat = args.toolDouble("latitude"), let lon = args.toolDouble("longitude"),
+           abs(lat) <= 90, abs(lon) <= 180, !(abs(lat) < 0.01 && abs(lon) < 0.01) {
+            return .success((lat, lon))
+        }
+        do {
+            let here = try await LocationService.shared.requestLocation()
+            return .success((here.latitude, here.longitude))
+        } catch {
+            return .failure(LocationError(message: "Couldn't get this device's location: \(error.localizedDescription)"))
+        }
+    }
+
     // MARK: - Sun times math (Jean Meeus / USNO)
 
     private struct SunTimesResult {
@@ -133,7 +162,9 @@ enum AstralTools {
               let set  = sunEvent(lat: lat, lon: lon, year: year, month: month, day: day,
                                    tzOffset: tzOffset, rising: false, zenith: 90.833) else { return nil }
         let noon   = (rise + set) / 2.0
-        let dayLen = Int(((set - rise) * 60).rounded())
+        // Hours wrap at midnight for places far from the phone's time zone;
+        // keep the length itself in 0..<1440 (was -713 for lat/lon 0,0).
+        let dayLen = (Int(((set - rise) * 60).rounded()) % 1440 + 1440) % 1440
         return SunTimesResult(sunrise: hhMM(rise), solarNoon: hhMM(noon),
                               sunset: hhMM(set), dayLengthMinutes: dayLen)
     }

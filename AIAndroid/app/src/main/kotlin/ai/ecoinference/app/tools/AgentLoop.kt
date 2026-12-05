@@ -78,6 +78,40 @@ internal fun truncateToolResult(content: String): String {
  *
  * Emits [AgentToken.Text] for text and [AgentToken.ChartImage] for images.
  */
+// ── Repetition loops ─────────────────────────────────────────────────────────
+
+private class RepetitionLoop : Exception()
+private val WORD_RE = Regex("[\\p{L}\\p{N}']+")
+
+/**
+ * End (exclusive char index) of the first occurrence of the earliest phrase
+ * the model is looping on, or null. A loop is a phrase of 1–20 words repeated
+ * back to back at least 4 times covering 8+ words, or a 5+ word phrase 3
+ * times ("and the and the…", seen on the iPhone 2026-12-04). Mirrors iOS
+ * AgentLoop.repetitionCut.
+ */
+internal fun repetitionCut(text: CharSequence): Int? {
+    val matches = WORD_RE.findAll(text).toList()
+    val words = matches.map { it.value.lowercase() }
+    val w = words.size
+    for (i in 0 until w) {
+        for (n in 1..20) {
+            if (i + 2 * n > w) break
+            var c = 1
+            while (i + (c + 1) * n <= w &&
+                words.subList(i + c * n, i + (c + 1) * n) == words.subList(i, i + n)) c++
+            if ((c >= 4 && c * n >= 8) || (n >= 5 && c >= 3)) return matches[i + n - 1].range.last + 1
+        }
+    }
+    return null
+}
+
+/** Cuts a looping reply after the phrase's first occurrence and adds "…". */
+internal fun trimRepetition(text: String): String {
+    val cut = repetitionCut(text) ?: return text
+    return text.substring(0, cut).trim() + "…"
+}
+
 /** Upper bound on one tool call — mirrors iOS ToolDefinition.timeoutSeconds. */
 const val TOOL_TIMEOUT_MS = 45_000L
 
@@ -106,10 +140,17 @@ fun runAgentLoop(
         val startNanos = System.nanoTime()
         var firstTokenNanos = 0L
         var chunkCount = 0
-        inference.chatStream(history, maxTokens, temperature).collect { token ->
-            if (chunkCount == 0) firstTokenNanos = System.nanoTime()
-            chunkCount++
-            sb.append(token)
+        // Stop generating as soon as the reply falls into a repetition loop
+        // ("and the and the…") rather than waiting for maxTokens.
+        try {
+            inference.chatStream(history, maxTokens, temperature).collect { token ->
+                if (chunkCount == 0) firstTokenNanos = System.nanoTime()
+                chunkCount++
+                sb.append(token)
+                if (chunkCount % 8 == 0 && repetitionCut(sb) != null) throw RepetitionLoop()
+            }
+        } catch (e: RepetitionLoop) {
+            Log.w(TAG, "Stopped generation: repetition loop after $chunkCount chunks")
         }
         val endNanos = System.nanoTime()
         val ttftMs = (firstTokenNanos - startNanos) / 1_000_000.0
@@ -117,7 +158,7 @@ fun runAgentLoop(
         val decodeRate = if (decodeMs > 0 && chunkCount > 1) (chunkCount - 1) * 1000.0 / decodeMs else 0.0
         Log.i(TAG, "benchmark: TTFT=%.3fs  decode=%.1f chunks/s (%d chunks, %.3fs total)"
             .format(ttftMs / 1000.0, decodeRate, chunkCount, (endNanos - startNanos) / 1_000_000_000.0))
-        val response = sb.toString().trim()
+        val response = trimRepetition(sb.toString()).trim()
         Log.d(TAG, "Model response (iter=$iterations):\n$response")
 
         // Try format A first, then format B
@@ -195,6 +236,16 @@ fun runAgentLoop(
             is ToolResult.Text  -> emit(AgentToken.ToolText(result.text))
         }
 
+        // A tool that opened another app (maps, SMS) needs no second model
+        // call — reply with the tool's own line (mirrors iOS ChatView).
+        val doneReply = tool.replyWhenDone
+        if (doneReply != null && !result.modelText().contains("\"error\"")) {
+            emit(AgentToken.Text(doneReply))
+            pendingCharts.forEach { emit(it) }
+            iterations++
+            break
+        }
+
         history += InferenceMessage(role = "assistant", text = response)
         history += InferenceMessage(
             role = "user",
@@ -221,7 +272,7 @@ fun runAgentLoop(
         )
         val sb = StringBuilder()
         inference.chatStream(history, maxTokens, temperature).collect { token -> sb.append(token) }
-        val finalResponse = sb.toString().trim()
+        val finalResponse = trimRepetition(sb.toString()).trim()
         if (TOOL_CALL_RE.containsMatchIn(finalResponse) || NATIVE_CALL_RE.containsMatchIn(finalResponse)) {
             // Model ignored the nudge — still never show a raw tool-call fragment.
             Log.e(TAG, "Forced-final turn still contained a tool call")
