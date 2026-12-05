@@ -181,6 +181,10 @@ fun runAgentLoop(
             if (openB >= 0) {
                 return@run Pair(response.substring(openB + "<|tool_call>".length).trim(), true)
             }
+            // Gemma's native form with no tags: the whole reply is
+            // `call:get_sun_times{}` (seen on the iPhone with the short tool
+            // list, 2026-12-05). Mirrors iOS AgentLoop.isBareNativeCall.
+            if (isBareNativeCall(response)) return@run Pair(response.trim(), true)
             Pair(null, false)
         }
 
@@ -273,7 +277,8 @@ fun runAgentLoop(
         val sb = StringBuilder()
         inference.chatStream(history, maxTokens, temperature).collect { token -> sb.append(token) }
         val finalResponse = trimRepetition(sb.toString()).trim()
-        if (TOOL_CALL_RE.containsMatchIn(finalResponse) || NATIVE_CALL_RE.containsMatchIn(finalResponse)) {
+        if (TOOL_CALL_RE.containsMatchIn(finalResponse) || NATIVE_CALL_RE.containsMatchIn(finalResponse) ||
+            isBareNativeCall(finalResponse)) {
             // Model ignored the nudge — still never show a raw tool-call fragment.
             Log.e(TAG, "Forced-final turn still contained a tool call")
             emit(AgentToken.Text("I wasn't able to finish that within the tool budget — please try rephrasing."))
@@ -480,7 +485,19 @@ private fun convertNativeStrings(s: String): String {
 }
 
 /** Adds double-quotes around unquoted JSON object keys. */
-private fun normaliseJsonKeys(json: String): String =
-    json.replace(Regex("([{,]\\s*)([a-zA-Z_][a-zA-Z0-9_]*)\\s*:")) { mr ->
+internal fun isBareNativeCall(response: String): Boolean =
+    Regex("^call:[A-Za-z0-9_]+").containsMatchIn(response.trim())
+
+// Also repairs a key missing only its opening quote — `labels":[…]` (iPhone, 2026-12-05).
+internal fun normaliseJsonKeys(json: String): String {
+    val keyed = json.replace(Regex("([{,]\\s*)([a-zA-Z_][a-zA-Z0-9_]*)\"?\\s*:")) { mr ->
         "${mr.groupValues[1]}\"${mr.groupValues[2]}\":"
     }
+    // A key missing only its closing quote — `"lon1:12.49` (iPhone, 2026-12-05).
+    // Only when the text still isn't JSON, since a string value such as "a:1"
+    // looks the same. Mirrors iOS normalizeRelaxedJSON.
+    if (runCatching { jsonParser.parseToJsonElement(keyed) }.isSuccess) return keyed
+    return keyed.replace(
+        Regex("\"([A-Za-z_][A-Za-z0-9_]*):(?=\\s*(?:[-0-9\\[{\"]|true\\b|false\\b|null\\b))"), "\"$1\":"
+    )
+}

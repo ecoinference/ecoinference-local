@@ -32,6 +32,23 @@ work:
 
 ## Mobile (iOS + Android)
 
+### 2026-12-05 — Shorter tool prompt (both platforms)
+
+- **Tool prompt cut from 8,292 to ~2,900 chars** (~2,370 → ~830 tokens est., of E2B's
+  4,096): one line per tool (name — use — example args), shorter header, identical
+  on iOS and Android. edit_image's ~2,000 chars of Pillow recipes now go to the model
+  only when an edit fails (`pillowHints` / `PILLOW_HINTS`).
+- With the short prompt the model wrote Gemma's native `call:name{…}` with no tags;
+  both parsers now accept that, and repair keys missing a quote (`labels":`, `"lon1:`).
+  The prompt now asks for the tagged JSON form.
+- `runner.py` (both): a final bare expression's value is returned, like the Python
+  prompt (`solve(...)` with no print() used to give "no output").
+- **iPhone, 14-prompt run across 12 tools + 2 general questions:** correct tool every
+  time, no tool for "capital of France/Japan". 12 of 14 fully right before the
+  last two fixes (distance: malformed key; sympy: no print). Chat memory cleared
+  once in 14 turns (was every 2–3 tool turns). Model weakness, not fixed: it echoed
+  the moon-phase JSON as its answer.
+
 ### 2026-12-05 — Python tool testing on the iPhone; stuck chat when model memory fills
 
 Ran 8 `run_python` prompts on the iPhone (E2B, 4096-token context).

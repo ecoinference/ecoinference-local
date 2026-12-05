@@ -162,4 +162,27 @@ class AgentLoopTest {
             assertEquals(s, trimRepetition(s))
         }
     }
+
+    // ── Untagged native calls (iPhone 2026-12-05; mirrors iOS) ───────────────
+
+    @Test fun detectsUntaggedNativeCalls() {
+        assertTrue(isBareNativeCall("call:get_sun_times{}"))
+        assertTrue(isBareNativeCall("  call:toggle_torch{on:true}\n"))
+        assertFalse(isBareNativeCall("Paris"))
+        assertFalse(isBareNativeCall("You can call: me later"))
+        assertFalse(isBareNativeCall("Please call:"))
+    }
+
+    @Test fun parsesUntaggedNativeCallArgs() {
+        assertEquals(Pair("get_sun_times", "{}"), parseNativeToolCall("call:get_sun_times{}"))
+        val bar = parseNativeToolCall("call:plot_bar{title:\"Fruit\",labels\":[\"A\",\"B\"],\"values\":[5,3]}")
+        assertEquals("plot_bar", bar?.first)
+        assertTrue(bar!!.second.contains("\"labels\":[\"A\",\"B\"]"))
+    }
+
+    @Test fun repairsKeyMissingClosingQuote() {
+        val fixed = normaliseJsonKeys("{\"operation\":\"distance\",\"lat1\":48.8,\"lon1:2.35,\"lat2:52.52,\"lon2\":13.4}")
+        assertTrue(fixed, fixed.contains("\"lon1\":2.35") && fixed.contains("\"lat2\":52.52"))
+        assertEquals("{\"message\":\"note:5 pm\"}", normaliseJsonKeys("{message:\"note:5 pm\"}"))
+    }
 }

@@ -20,29 +20,18 @@ object ToolRegistry {
      */
     fun systemPromptBlock(): String {
         if (tools.isEmpty()) return ""
+        // Kept short on purpose: this block sits in the model's context for the
+        // whole chat; at ~8,300 chars it took over half of E2B's 4,096 tokens on
+        // the iPhone (2026-12-05). One line per tool; the example args show the
+        // parameter names. Mirrors iOS buildSystemPromptBlock — keep the text identical.
         return buildString {
-            appendLine("You have access to tools. When you need real-time or device information, call a tool.")
-            // Mirrors iOS ToolDefinition.buildSystemPromptBlock(): without this the
-            // small model reached for tools on "Capital of New York" (iPhone, 2026-12-03).
-            appendLine("Answer general-knowledge questions (facts, definitions, history, geography, science, " +
-                "explanations, everyday advice) directly from your own knowledge — do NOT call a tool for them. " +
-                "Example: \"What is the capital of France?\" → answer \"Paris\" with no tool call.")
-            appendLine("Only call a tool when the request needs something you cannot know yourself: live data from " +
-                "this device (location, battery, sun or moon times here), an action on the phone (map, SMS, " +
-                "torch, SOS), or exact computation, statistics or a chart.")
-            appendLine("To call a tool you MUST use this EXACT format — valid JSON only, no other syntax:")
-            appendLine("<tool_call>{\"name\":\"tool_name\",\"args\":{\"param\":\"value\"}}</tool_call>")
-            appendLine("After calling a tool, wait for <tool_result> before writing your final answer.")
-            appendLine("Do NOT guess or make up answers that require real-time data — use a tool instead.")
-            appendLine("You have a budget of $MAX_TOOL_ITERATIONS tool calls for this response — plan accordingly " +
-                "and give your best answer once you've gathered what you need, rather than calling tools repeatedly.")
-            appendLine()
-            appendLine("Available tools:")
-            for (t in tools.values) {
-                appendLine("- ${t.name}: ${t.description}")
-                if (t.parametersDoc.isNotBlank()) appendLine("  Parameters: ${t.parametersDoc}")
-                appendLine("  Call example: <tool_call>{\"name\":\"${t.name}\",\"args\":${t.argsExample}}</tool_call>")
-            }
+            appendLine("You can call tools on this phone. Answer general-knowledge questions (facts, definitions, history, geography, science, advice) yourself, with no tool — e.g. \"What is the capital of France?\" → \"Paris\".")
+            appendLine("Call a tool only for live data from this phone (location, battery, sun or moon times here), a phone action (map, SMS, torch, SOS), or exact computation, statistics or a chart.")
+            appendLine("To call one, reply with only this line — the <tool_call> tags and valid JSON, never call:NAME{...} — then wait for the result:")
+            appendLine("<tool_call>{\"name\":\"TOOL_NAME\",\"args\":{...}}</tool_call>")
+            appendLine("At most $MAX_TOOL_ITERATIONS tool calls per answer.")
+            append("Tools (name — use — example args):")
+            for (t in tools.values) append("\n• ${t.name} — ${t.description} args: ${t.argsExample}")
         }
     }
 }

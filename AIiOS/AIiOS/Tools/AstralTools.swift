@@ -20,9 +20,9 @@ enum AstralTools {
     private static func registerMoonPhase() {
         ToolRegistry.shared.register(ToolDefinition(
             name:          "get_moon_phase",
-            description:   "Returns the current lunar phase name, illumination percentage, and days into the cycle.",
-            parametersDoc: "(no parameters — uses today's date)",
-            argsExample:   "{}",
+            description:   "Today's moon phase and illumination.",
+            parametersDoc: "(none)",
+            argsExample:   #"{}"#,
             execute: { _ in
                 let r = moonPhase()
                 return .text("""
@@ -35,9 +35,9 @@ enum AstralTools {
     private static func registerSunTimes() {
         ToolRegistry.shared.register(ToolDefinition(
             name:          "get_sun_times",
-            description:   "Returns today's sunrise, solar noon, and sunset — for this device's location unless coordinates are given.",
-            parametersDoc: "latitude: number, longitude: number (both optional — omit them for this device's location)",
-            argsExample:   "{}",
+            description:   "Today's sunrise, solar noon and sunset here (optional latitude, longitude for elsewhere).",
+            parametersDoc: "latitude, longitude (optional)",
+            argsExample:   #"{}"#,
             execute: { args in
                 let place: (lat: Double, lon: Double)
                 switch await coordinates(args) {
@@ -65,9 +65,9 @@ enum AstralTools {
     private static func registerDawnDusk() {
         ToolRegistry.shared.register(ToolDefinition(
             name:          "get_dawn_dusk",
-            description:   "Returns today's civil and nautical dawn/dusk — for this device's location unless coordinates are given.",
-            parametersDoc: "latitude: number, longitude: number (both optional — omit them for this device's location)",
-            argsExample:   "{}",
+            description:   "Today's civil and nautical dawn and dusk here (optional latitude, longitude for elsewhere).",
+            parametersDoc: "latitude, longitude (optional)",
+            argsExample:   #"{}"#,
             execute: { args in
                 let place: (lat: Double, lon: Double)
                 switch await coordinates(args) {

@@ -33,9 +33,9 @@ object MathTools {
     private fun registerStats() {
         ToolRegistry.register(ToolDefinition(
             name          = "compute_stats",
-            description   = "Computes descriptive statistics for a list of numbers: mean, median, std dev, min, max, and percentiles.",
-            parametersDoc = "data: array of numbers",
-            argsExample   = "{\"data\":[1,2,3,4,5,6,7,8,9,10]}",
+            description   = "Mean, median, std dev, min, max and percentiles of numbers.",
+            parametersDoc = "data",
+            argsExample   = """{"data":[1,2,3,4,5]}""",
             execute       = { args ->
                 val data = parseDoubleArray(args, "data")
                     ?: return@ToolDefinition ToolResult.Text("""{"error":"'data' must be a JSON array of numbers"}""")
@@ -52,9 +52,9 @@ object MathTools {
     private fun registerFft() {
         ToolRegistry.register(ToolDefinition(
             name          = "run_fft",
-            description   = "Runs a Fast Fourier Transform on a data array. Returns the top dominant frequency components and their magnitudes. Provide sample_rate_hz to get frequency in Hz.",
-            parametersDoc = "data: array of numbers, sample_rate_hz: number (optional, default 1.0), top_n: number (optional, default 5)",
-            argsExample   = "{\"data\":[0,1,0,-1,0,1,0,-1],\"sample_rate_hz\":8.0,\"top_n\":3}",
+            description   = "Dominant frequencies of a signal by FFT (optional sample_rate_hz, top_n).",
+            parametersDoc = "data, sample_rate_hz, top_n",
+            argsExample   = """{"data":[0,1,0,-1,0,1,0,-1],"sample_rate_hz":8}""",
             execute       = { args ->
                 val rawData    = parseDoubleArray(args, "data")
                     ?: return@ToolDefinition ToolResult.Text("""{"error":"'data' must be a JSON array of numbers"}""")
@@ -92,9 +92,9 @@ object MathTools {
     private fun registerFitCurve() {
         ToolRegistry.register(ToolDefinition(
             name          = "fit_curve",
-            description   = "Fits a polynomial curve to x,y data points. Returns coefficients and R² goodness-of-fit.",
-            parametersDoc = "x: array of numbers, y: array of numbers, degree: number (1=linear, 2=quadratic, 3=cubic; default 1)",
-            argsExample   = "{\"x\":[1,2,3,4,5],\"y\":[2.1,3.9,6.2,7.8,10.1],\"degree\":1}",
+            description   = "Fit a polynomial (degree 1-3) to x, y; returns coefficients and R².",
+            parametersDoc = "x, y, degree",
+            argsExample   = """{"x":[1,2,3],"y":[2.1,3.9,6.2],"degree":1}""",
             execute       = { args ->
                 val x      = parseDoubleArray(args, "x") ?: return@ToolDefinition ToolResult.Text("""{"error":"'x' required"}""")
                 val y      = parseDoubleArray(args, "y") ?: return@ToolDefinition ToolResult.Text("""{"error":"'y' required"}""")
@@ -129,9 +129,9 @@ object MathTools {
     private fun registerGeometry() {
         ToolRegistry.register(ToolDefinition(
             name          = "compute_geometry",
-            description   = "Computes GPS distance between two points (Haversine), bearing, and optionally the area of a polygon defined by lat/lon coordinates.",
-            parametersDoc = "operation: \"distance\"|\"bearing\"|\"polygon_area\". For distance/bearing: lat1,lon1,lat2,lon2. For polygon_area: points array of {lat,lon}.",
-            argsExample   = "{\"operation\":\"distance\",\"lat1\":37.7749,\"lon1\":-122.4194,\"lat2\":34.0522,\"lon2\":-118.2437}",
+            description   = "GPS distance or bearing between two points (operation distance or bearing), or polygon_area of points [{lat,lon}].",
+            parametersDoc = "operation, lat1, lon1, lat2, lon2 | points",
+            argsExample   = """{"operation":"distance","lat1":37.77,"lon1":-122.42,"lat2":34.05,"lon2":-118.24}""",
             execute       = { args ->
                 val op = Regex("\"operation\"\\s*:\\s*\"([^\"]+)\"").find(args)?.groupValues?.get(1)
                     ?: return@ToolDefinition ToolResult.Text("""{"error":"'operation' required: distance, bearing, or polygon_area"}""")

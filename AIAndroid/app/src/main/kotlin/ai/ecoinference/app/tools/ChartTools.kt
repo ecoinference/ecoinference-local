@@ -62,9 +62,9 @@ object ChartTools {
     private fun registerPlotLine() {
         ToolRegistry.register(ToolDefinition(
             name          = "plot_line",
-            description   = "Renders a line chart from a values array and optional X-axis labels. Returns an inline chart image.",
-            parametersDoc = "title: string (optional), labels: array of strings (optional), values: array of numbers, x_label: string (optional), y_label: string (optional)",
-            argsExample   = """{"title":"Monthly Sales","labels":["Jan","Feb","Mar","Apr","May"],"values":[100,150,120,180,140],"y_label":"Units"}""",
+            description   = "Line chart image (optional title, x_label, y_label).",
+            parametersDoc = "values, labels, title, x_label, y_label",
+            argsExample   = """{"labels":["Jan","Feb","Mar"],"values":[100,150,120]}""",
             execute       = { args ->
                 val values = parseDoubleArray(args, "values")
                     ?: return@ToolDefinition ToolResult.Text("""{"error":"'values' required"}""")
@@ -86,9 +86,9 @@ object ChartTools {
     private fun registerPlotBar() {
         ToolRegistry.register(ToolDefinition(
             name          = "plot_bar",
-            description   = "Renders a bar chart from category labels and values. Returns an inline chart image.",
-            parametersDoc = "title: string (optional), labels: array of strings, values: array of numbers, x_label: string (optional), y_label: string (optional)",
-            argsExample   = """{"title":"Category Breakdown","labels":["A","B","C","D"],"values":[45,30,25,60],"y_label":"Count"}""",
+            description   = "Bar chart image (optional title, x_label, y_label).",
+            parametersDoc = "labels, values, title, x_label, y_label",
+            argsExample   = """{"labels":["A","B","C"],"values":[45,30,25]}""",
             execute       = { args ->
                 val rawLabels = parseStringArray(args, "labels")
                 val rawValues = parseDoubleArray(args, "values")
@@ -130,9 +130,9 @@ object ChartTools {
     private fun registerPlotScatter() {
         ToolRegistry.register(ToolDefinition(
             name          = "plot_scatter",
-            description   = "Renders a scatter plot from x and y value arrays. Returns an inline chart image.",
-            parametersDoc = "title: string (optional), x: array of numbers, y: array of numbers, x_label: string (optional), y_label: string (optional)",
-            argsExample   = """{"title":"Correlation","x":[1,2,3,4,5],"y":[2.1,3.8,6.2,7.9,10.1],"x_label":"X","y_label":"Y"}""",
+            description   = "Scatter plot image (optional title, x_label, y_label).",
+            parametersDoc = "x, y, title, x_label, y_label",
+            argsExample   = """{"x":[1,2,3],"y":[2.1,3.8,6.2]}""",
             execute       = { args ->
                 val xVals = parseDoubleArray(args, "x")
                     ?: return@ToolDefinition ToolResult.Text("""{"error":"'x' required"}""")

@@ -111,26 +111,21 @@ final class ToolRegistry {
     func buildSystemPromptBlock() -> String {
         guard !tools.isEmpty else { return "" }
 
+        // Kept short on purpose: this block sits in the model's context for the
+        // whole chat. At ~8,300 chars it took over half of E2B's 4,096 tokens
+        // (iPhone, 2026-12-05) and the chat memory filled every 2–3 tool turns.
+        // One line per tool; the example args show the parameter names.
+        // Mirrors Android ToolRegistry.systemPromptBlock — keep the text identical.
         var buf = """
-You have access to device hardware tools.
-Answer general-knowledge questions (facts, definitions, history, geography, science, explanations, \
-everyday advice) directly from your own knowledge — do NOT call a tool for them. \
-Example: "What is the capital of France?" → answer "Paris" with no tool call.
-Only call a tool when the request needs something you cannot know yourself: live data from this \
-device (location, battery, sun or moon times here), an action on the phone (map, SMS, torch, SOS), \
-or exact computation, statistics or a chart.
-When you need to use a tool, output EXACTLY one line in this format and nothing else — then wait for the result before continuing:
+You can call tools on this phone. Answer general-knowledge questions (facts, definitions, history, geography, science, advice) yourself, with no tool — e.g. "What is the capital of France?" → "Paris".
+Call a tool only for live data from this phone (location, battery, sun or moon times here), a phone action (map, SMS, torch, SOS), or exact computation, statistics or a chart.
+To call one, reply with only this line — the <tool_call> tags and valid JSON, never call:NAME{...} — then wait for the result:
 <tool_call>{"name":"TOOL_NAME","args":{...}}</tool_call>
-IMPORTANT: The entire tool_call must be valid JSON on a single line. \
-Do NOT use actual newlines inside the tool_call tags.
-You have a budget of \(AgentLoop.maxIterations) tool calls for this response — plan accordingly \
-and give your best answer once you've gathered what you need, rather than calling tools repeatedly.
-
-Available tools:
+At most \(AgentLoop.maxIterations) tool calls per answer.
+Tools (name — use — example args):
 """
         for t in tools {
-            buf += "\n• \(t.name)(\(t.parametersDoc)): \(t.description)"
-            buf += "\n  e.g. <tool_call>{\"name\":\"\(t.name)\",\"args\":\(t.argsExample)}</tool_call>"
+            buf += "\n• \(t.name) — \(t.description) args: \(t.argsExample)"
         }
         return buf
     }

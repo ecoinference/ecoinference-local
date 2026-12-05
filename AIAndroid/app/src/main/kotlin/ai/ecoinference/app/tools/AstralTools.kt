@@ -54,9 +54,9 @@ object AstralTools {
     private fun registerMoonPhase() {
         ToolRegistry.register(ToolDefinition(
             name          = "get_moon_phase",
-            description   = "Returns the current lunar phase name, illumination percentage, and days into the cycle.",
-            parametersDoc = "(no parameters — uses today's date)",
-            argsExample   = "{}",
+            description   = "Today's moon phase and illumination.",
+            parametersDoc = "(none)",
+            argsExample   = """{}""",
             execute       = { _ ->
                 val result = moonPhase()
                 ToolResult.Text("""{"phase":"${result.name}","illumination_pct":${result.illuminationPct},"days_into_cycle":${"%.1f".format(result.daysIntoCycle)},"days_to_full":${"%.1f".format(result.daysToFull)},"days_to_new":${"%.1f".format(result.daysToNew)}}""")
@@ -67,9 +67,9 @@ object AstralTools {
     private fun registerSunTimes(context: android.content.Context) {
         ToolRegistry.register(ToolDefinition(
             name          = "get_sun_times",
-            description   = "Returns today's sunrise, solar noon, and sunset — for this device's location unless coordinates are given.",
-            parametersDoc = "latitude: number, longitude: number (both optional — omit them for this device's location)",
-            argsExample   = "{}",
+            description   = "Today's sunrise, solar noon and sunset here (optional latitude, longitude for elsewhere).",
+            parametersDoc = "latitude, longitude (optional)",
+            argsExample   = """{}""",
             execute       = { args ->
                 val (place, err) = coordinates(context, args)
                 if (place == null) return@ToolDefinition ToolResult.Text("""{"error":"${err ?: "no location"}"}""")
@@ -92,9 +92,9 @@ object AstralTools {
     private fun registerDawnDusk(context: android.content.Context) {
         ToolRegistry.register(ToolDefinition(
             name          = "get_dawn_dusk",
-            description   = "Returns today's civil and nautical dawn/dusk — for this device's location unless coordinates are given.",
-            parametersDoc = "latitude: number, longitude: number (both optional — omit them for this device's location)",
-            argsExample   = "{}",
+            description   = "Today's civil and nautical dawn and dusk here (optional latitude, longitude for elsewhere).",
+            parametersDoc = "latitude, longitude (optional)",
+            argsExample   = """{}""",
             execute       = { args ->
                 val (place, err) = coordinates(context, args)
                 if (place == null) return@ToolDefinition ToolResult.Text("""{"error":"${err ?: "no location"}"}""")

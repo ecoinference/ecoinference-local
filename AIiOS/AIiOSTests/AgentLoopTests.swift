@@ -222,4 +222,37 @@ final class AgentLoopTests: XCTestCase {
         XCTAssertTrue(ChatMemory.isNearlyFull([sys, q, a, q], contextTokens: 4096))
         XCTAssertFalse(ChatMemory.isNearlyFull([sys, q, a, q], contextTokens: 8192))
     }
+
+    // MARK: - Untagged native calls (iPhone 2026-12-05)
+
+    func testParsesUntaggedNativeCalls() {
+        XCTAssertTrue(AgentLoop.hasToolCall("call:get_sun_times{}"))
+        XCTAssertEqual(AgentLoop.parse("call:get_sun_times{}")?.toolName, "get_sun_times")
+        let torch = AgentLoop.parse("call:toggle_torch{on:true}")
+        XCTAssertEqual(torch?.toolName, "toggle_torch")
+        XCTAssertEqual(torch?.args["on"] as? Bool, true)
+        let geo = AgentLoop.parse(#"call:compute_geometry{operation: "distance", lat1:48.8566, lon1:2.3522, lat2:52.52, lon2:13.405}"#)
+        XCTAssertEqual(geo?.args["operation"] as? String, "distance")
+        XCTAssertEqual(geo?.args["lat2"] as? Double, 52.52)
+        let py = AgentLoop.parse(#"call:run_python{code:"import math\nprint(math.factorial(20))"}"#)
+        XCTAssertEqual(py?.args["code"] as? String, "import math\nprint(math.factorial(20))")
+        let bar = AgentLoop.parse(#"call:plot_bar{title:"Fruit Counts",labels":["Apples","Pears"],"values":[5,3]}"#)
+        XCTAssertEqual(bar?.args["labels"] as? [String], ["Apples", "Pears"])
+    }
+
+    func testPlainTextIsNotANativeCall() {
+        XCTAssertFalse(AgentLoop.hasToolCall("Paris"))
+        XCTAssertFalse(AgentLoop.hasToolCall("You can call: me later"))
+        XCTAssertFalse(AgentLoop.hasToolCall("Please call:"))
+    }
+
+    func testRepairsKeyMissingClosingQuote() {
+        let raw = #"<tool_call>compute_geometry{"operation":"distance","lat1":48.8566,"lon1:2.3522,"lat2:52.52,"lon2":13.405}</tool_call>"#
+        let call = AgentLoop.parse(raw)
+        XCTAssertEqual(call?.toolName, "compute_geometry")
+        XCTAssertEqual(call?.args["lon1"] as? Double, 2.3522)
+        XCTAssertEqual(call?.args["lat2"] as? Double, 52.52)
+        // A valid string value containing a colon is left alone.
+        XCTAssertEqual(AgentLoop.parse(#"call:send_sms{to:"555",message:"note:5 pm"}"#)?.args["message"] as? String, "note:5 pm")
+    }
 }

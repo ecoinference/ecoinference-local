@@ -18,33 +18,9 @@ object ImageEditTools {
     fun register() {
         ToolRegistry.register(ToolDefinition(
             name = "edit_image",
-            description = "Edits the user's most recently attached image using Python Pillow. " +
-                "`img` is a PIL.Image.Image. Write code — the LAST line MUST assign to `result_img`. " +
-                "CRITICAL: every code path must end with `result_img = <something>`. " +
-                "Pre-imported: Image, ImageEnhance, ImageFilter, ImageOps, ImageDraw. " +
-                "CORRECT API PATTERNS — always use these exact forms: " +
-                "Rotate: result_img = img.rotate(90, expand=True) " +
-                "Flip horizontal: result_img = ImageOps.mirror(img) " +
-                "Flip vertical: result_img = ImageOps.flip(img) " +
-                "Grayscale: result_img = img.convert('L') " +
-                "Resize: result_img = img.resize((width, height), Image.LANCZOS) " +
-                "Center crop to square: w,h=img.size; s=min(w,h); result_img=img.crop(((w-s)//2,(h-s)//2,(w+s)//2,(h+s)//2)) " +
-                "Crop center half: w,h=img.size; result_img=img.crop((w//4,h//4,3*w//4,3*h//4)) " +
-                "Brightness (>1=brighter): result_img = ImageEnhance.Brightness(img).enhance(1.5) " +
-                "Contrast (>1=more): result_img = ImageEnhance.Contrast(img).enhance(1.5) " +
-                "Sharpness (>1=sharper): result_img = ImageEnhance.Sharpness(img).enhance(2.0) " +
-                "Color/saturation (0=gray,>1=vivid): result_img = ImageEnhance.Color(img).enhance(1.5) " +
-                "Blur: result_img = img.filter(ImageFilter.GaussianBlur(radius=3)) " +
-                "Sharpen filter: result_img = img.filter(ImageFilter.SHARPEN) " +
-                "Edge detection: result_img = img.filter(ImageFilter.FIND_EDGES) " +
-                "Emboss: result_img = img.filter(ImageFilter.EMBOSS) " +
-                "Multi-step example (crop then enhance contrast): " +
-                "w,h=img.size; cropped=img.crop((w//4,h//4,3*w//4,3*h//4)); result_img=ImageEnhance.Contrast(cropped).enhance(1.5) " +
-                "NEVER call img.enhance() — that method does not exist. " +
-                "NEVER call result_img = img.crop().enhance() — chain calls are invalid. " +
-                "Always use ImageEnhance.Brightness/Contrast/Sharpness/Color(img).enhance(factor).",
-            parametersDoc = "code: string — Pillow Python code that edits `img` and assigns result to `result_img`",
-            argsExample = """{"code":"w,h=img.size; cropped=img.crop((w//4,h//4,3*w//4,3*h//4)); result_img=ImageEnhance.Contrast(cropped).enhance(1.5)"}""",
+            description   = "Edit the attached photo with Pillow: code changes img and must set result_img. Use ImageEnhance.Contrast(img).enhance(1.5) style calls; there is no img.enhance().",
+            parametersDoc = "code",
+            argsExample   = """{"code":"result_img = img.rotate(90, expand=True)"}""",
             execute = { args ->
                 val code = extractCode(args)
                     ?: return@ToolDefinition ToolResult.Text("""{"error":"'code' parameter is required"}""")
@@ -53,9 +29,24 @@ object ImageEditTools {
                         """{"error":"No image attached. Please attach an image before asking me to edit it."}"""
                     )
                 val imageB64 = Base64.encodeToString(imageBytes, Base64.DEFAULT)
-                PythonRunner.executeImageEdit(imageB64, code)
+                withHints(PythonRunner.executeImageEdit(imageB64, code))
             }
         ))
+    }
+
+    /**
+     * Pillow recipes, sent only when an edit fails — they used to sit in the
+     * tool's description, ~2,000 chars of every chat's context (2026-12-05).
+     * No double quotes or backslashes: it is spliced into JSON as is.
+     * Mirrors iOS ImageEditTools.pillowHints.
+     */
+    internal const val PILLOW_HINTS = "img is the photo (a PIL Image); set result_img. Pre-imported: Image, ImageEnhance, ImageFilter, ImageOps, ImageDraw. Rotate: img.rotate(90, expand=True). Flip: ImageOps.mirror(img) or ImageOps.flip(img). Grayscale: img.convert('L'). Resize: img.resize((w, h)). Crop: w,h=img.size; img.crop((w//4,h//4,3*w//4,3*h//4)). Brightness, contrast, sharpness, color: ImageEnhance.Contrast(img).enhance(1.5) (there is no img.enhance()). Blur: img.filter(ImageFilter.GaussianBlur(3)). Edges: img.filter(ImageFilter.FIND_EDGES)."
+
+    /** Adds [PILLOW_HINTS] to an error result so the model can fix its code. */
+    internal fun withHints(result: ToolResult): ToolResult {
+        val t = (result as? ToolResult.Text)?.text ?: return result
+        if (!t.startsWith("{") || !t.endsWith("}") || !t.contains("\"error\"")) return result
+        return ToolResult.Text(t.dropLast(1) + ",\"hint\":\"" + PILLOW_HINTS + "\"}")
     }
 
     private fun extractCode(args: String): String? {

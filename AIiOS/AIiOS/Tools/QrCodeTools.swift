@@ -11,13 +11,9 @@ enum QrCodeTools {
     static func register() {
         ToolRegistry.shared.register(ToolDefinition(
             name: "generate_qr",
-            description: "Generates a QR code PNG image from any text, URL, WiFi string, or vCard. " +
-                         "Returns an inline image. " +
-                         "box_size controls pixel size per module (1-20, default 10). " +
-                         "border controls quiet-zone width in modules (0-10, default 4).",
-            parametersDoc: "text: string (required) — content to encode; " +
-                           "box_size: int (optional, default 10); border: int (optional, default 4)",
-            argsExample: #"{"text":"https://ecoinference.ai"}"#,
+            description:   "QR code image for text, a URL or a WiFi string (optional box_size, border).",
+            parametersDoc: "text, box_size, border",
+            argsExample:   #"{"text":"https://example.com"}"#,
             execute: { args in
                 guard let text = args["text"] as? String, !text.isEmpty else {
                     return .text(#"{"error":"'text' parameter is required"}"#)
