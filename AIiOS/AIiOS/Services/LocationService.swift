@@ -69,6 +69,8 @@ final class LocationService: NSObject {
     private let _manager: CLLocationManager
     private var manager: CLLocationManager { _manager }
     private var pendingContinuation: CheckedContinuation<CLLocation, Error>?
+    /// Bumped per request so a stale timeout can't cancel a newer request. Main thread only.
+    private var requestID = 0
 
     // ── Public API ────────────────────────────────────────────────────────────
 
@@ -98,7 +100,27 @@ final class LocationService: NSObject {
             // main queue gives us a guaranteed run loop and is safe because
             // CLLocationManager operations are lightweight.
             DispatchQueue.main.async { [self] in
+                // A previous request still waiting (e.g. on a permission prompt)
+                // would otherwise be overwritten and never resumed.
+                if let stale = self.pendingContinuation {
+                    dlog("LocationService.fetchRawLocation: superseding a pending request")
+                    stale.resume(throwing: Self.timeoutError("superseded by a newer location request"))
+                }
                 self.pendingContinuation = continuation
+                self.requestID &+= 1
+                let id = self.requestID
+                // Never wait forever: an unanswered permission prompt or a fix
+                // that never arrives used to leave the chat stuck (2026-12-03).
+                DispatchQueue.main.asyncAfter(deadline: .now() + Self.timeoutSeconds) { [self] in
+                    guard self.requestID == id, let pending = self.pendingContinuation else { return }
+                    dlog("LocationService.fetchRawLocation: timed out after \(Int(Self.timeoutSeconds))s " +
+                         "(authorizationStatus=\(Self.statusName(self.manager.authorizationStatus)))")
+                    let why = self.manager.authorizationStatus == .notDetermined
+                        ? "Location permission wasn't granted — allow it when asked, then try again."
+                        : "No location fix within \(Int(Self.timeoutSeconds)) seconds."
+                    pending.resume(throwing: Self.timeoutError(why))
+                    self.pendingContinuation = nil
+                }
                 manager.delegate         = self
                 manager.desiredAccuracy  = kCLLocationAccuracyHundredMeters
 
@@ -128,6 +150,14 @@ final class LocationService: NSObject {
                 }
             }
         }
+    }
+
+    /// Shorter than the 45 s tool limit, so the tool returns this clearer error.
+    private static let timeoutSeconds: TimeInterval = 30
+
+    private static func timeoutError(_ message: String) -> NSError {
+        NSError(domain: kCLErrorDomain, code: CLError.locationUnknown.rawValue,
+                userInfo: [NSLocalizedDescriptionKey: message])
     }
 
     private static func statusName(_ s: CLAuthorizationStatus) -> String {

@@ -78,6 +78,9 @@ internal fun truncateToolResult(content: String): String {
  *
  * Emits [AgentToken.Text] for text and [AgentToken.ChartImage] for images.
  */
+/** Upper bound on one tool call — mirrors iOS ToolDefinition.timeoutSeconds. */
+const val TOOL_TIMEOUT_MS = 45_000L
+
 fun runAgentLoop(
     messages:     List<InferenceMessage>,
     inference:    InferenceService,
@@ -87,6 +90,7 @@ fun runAgentLoop(
     val history       = messages.toMutableList()
     val pendingCharts = mutableListOf<AgentToken.ChartImage>()
     var iterations    = 0
+    var lastToolDisplay: String? = null
 
     Log.d(TAG, "runAgentLoop start — ${history.size} messages, tools=${ToolRegistry.all().map { it.name }}")
 
@@ -143,7 +147,9 @@ fun runAgentLoop(
             // No tool call — strip special tokens and emit final response.
             val clean = SPECIAL_TOKEN_RE.replace(response, "").trim()
             Log.d(TAG, "No tool call — emitting final response (cleaned)")
-            emit(AgentToken.Text(clean))
+            // After a tool ran the model sometimes says nothing (seen on iOS after
+            // toggle_torch) — show the tool's own result rather than a blank bubble.
+            emit(AgentToken.Text(clean.ifBlank { lastToolDisplay ?: "" }))
             pendingCharts.forEach { emit(it) }
             break
         }
@@ -167,12 +173,22 @@ fun runAgentLoop(
             break
         }
 
+        // Never wait forever on a tool (mirrors iOS ToolDefinition.executeWithTimeout):
+        // a location tool stuck on an unanswered permission prompt froze the iOS chat.
         val result: ToolResult = try {
-            tool.execute(toolArgs).also { Log.d(TAG, "Tool result: ${it.modelText().take(200)}") }
+            kotlinx.coroutines.withTimeoutOrNull(TOOL_TIMEOUT_MS) { tool.execute(toolArgs) }
+                ?.also { Log.d(TAG, "Tool result: ${it.modelText().take(200)}") }
+                ?: ToolResult.Text(
+                    "{\"error\":\"The $toolName tool didn't finish within ${TOOL_TIMEOUT_MS / 1000} seconds " +
+                        "and was stopped. If a permission prompt is showing, answer it and ask again.\"}"
+                ).also { Log.w(TAG, "Tool $toolName timed out") }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.e(TAG, "Tool execution error: ${e.message}")
             ToolResult.Text("Error: ${e.message}")
         }
+        lastToolDisplay = result.displayText()
 
         when (result) {
             is ToolResult.Image -> pendingCharts += AgentToken.ChartImage(result.bytes, result.caption)

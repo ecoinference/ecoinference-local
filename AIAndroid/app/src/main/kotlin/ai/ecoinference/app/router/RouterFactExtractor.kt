@@ -18,7 +18,7 @@ object RouterFactExtractor {
         return mutableMapOf(
             "promptLength"            to FactValue.IntValue(prompt.length),
             "wordCount"               to FactValue.IntValue(prompt.split(" ").count { it.isNotBlank() }),
-            "conversationTurns"       to FactValue.IntValue(history.size),
+            "conversationTurns"       to FactValue.IntValue(userTurns(history)),
             "hasImage"                to FactValue.BoolValue(hasImage),
             "hasCodeBlock"            to FactValue.BoolValue(prompt.contains("```")),
             "hasMathSymbols"          to FactValue.BoolValue(containsMathSymbols(lower)),
@@ -29,6 +29,17 @@ object RouterFactExtractor {
             "hasRecencyCue"           to FactValue.BoolValue(hasRecencyCue(lower)),
         )
     }
+
+    /** Questions the user actually asked — not replies, the system prompt or
+     *  tool results (sent as role "user"). Counting every message tripped the
+     *  long_conversation rule (> 20) after ~10 questions on the iPhone
+     *  (2026-12-03). Mirrors iOS. */
+    fun userTurns(history: List<InferenceMessage>): Int =
+        history.count { m -> m.role == "user" && syntheticUserPrefixes.none { m.text.startsWith(it) } }
+
+    /** App-written "user" messages: tool results (iOS and Android formats) and
+     *  the tool-budget nudge. Keep in sync with iOS. */
+    private val syntheticUserPrefixes = listOf("[Tool result:", "<tool_result>", "(Tool budget exhausted")
 
     /**
      * Merges Needle's semantic facts over the keyword facts (the embedder

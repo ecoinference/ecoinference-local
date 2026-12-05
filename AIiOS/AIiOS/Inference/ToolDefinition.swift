@@ -19,6 +19,55 @@ struct ToolDefinition {
     let execute:         ([String: Any]) async -> ToolResult
 }
 
+// MARK: - Time limit
+
+extension ToolDefinition {
+
+    /// Upper bound on one tool call. Long enough to answer a permission prompt
+    /// or run a Python chart; short enough that a stuck tool (2026-12-03: a
+    /// location tool waiting on a never-answered permission prompt froze the
+    /// chat) turns into an error the model can explain instead of a hang.
+    static let timeoutSeconds: Double = 45
+
+    /// Runs the tool, but returns a timeout error after `timeoutSeconds` even if
+    /// the tool never finishes. Deliberately NOT a task group: a group waits for
+    /// every child, so a tool that ignores cancellation (a pending
+    /// CheckedContinuation) would still block it.
+    func executeWithTimeout(_ args: [String: Any],
+                            timeoutSeconds: Double = ToolDefinition.timeoutSeconds) async -> ToolResult {
+        let gate = ResumeOnce()
+        let name = self.name
+        let run  = self.execute
+        return await withCheckedContinuation { (cont: CheckedContinuation<ToolResult, Never>) in
+            let work = Task {
+                let result = await run(args)
+                if gate.claim() { cont.resume(returning: result) }
+            }
+            Task {
+                try? await Task.sleep(nanoseconds: UInt64(timeoutSeconds * 1_000_000_000))
+                guard gate.claim() else { return }
+                work.cancel()
+                dlog("tool \(name) timed out after \(Int(timeoutSeconds))s")
+                cont.resume(returning: .text(
+                    #"{"error":"The \#(name) tool didn't finish within \#(Int(timeoutSeconds)) seconds and was stopped. If a permission prompt is showing, answer it and ask again."}"#
+                ))
+            }
+        }
+    }
+}
+
+/// Lets exactly one of several racers resume a continuation.
+private final class ResumeOnce: @unchecked Sendable {
+    private let lock = NSLock()
+    private var done = false
+    func claim() -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        if done { return false }
+        done = true
+        return true
+    }
+}
+
 // MARK: - ToolRegistry
 
 /// Central catalog of all registered agentic tools.

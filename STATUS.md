@@ -77,6 +77,16 @@ cloud tier and then timed out. Three fixes, mirrored iOS + Android:
   for live device data, phone actions or exact computation. iPhone re-test (deep links): three
   capital questions → no tool call, ~1 s each; "What is my battery level?" → `get_battery`.
   iOS now writes each tool call (name, args) and result to the app debug log.
+- **Device test-suite follow-ups (2026-12-04):** a 10-prompt iPhone run found (a) the
+  long_conversation rule (> 20) counted every message (system prompt, replies, tool results),
+  so from about the 10th question everything routed to cloud — now counts user questions
+  only (`RouterFactExtractor.userTurns`, both platforms); (b) `show_map` waited 66 min on an
+  unanswered location-permission prompt — every tool now has a 45 s limit (iOS
+  `ToolDefinition.executeWithTimeout`, Android `TOOL_TIMEOUT_MS`) and iOS location requests
+  30 s, with no leaked continuations; (c) the model replies with nothing after
+  `toggle_torch` — the tool's own result is shown instead of a blank bubble. Also seen: the
+  Gemini cloud tier failed on every call from the phone (15 s timeouts, one HTTP 503); the
+  fallback answered on-device each time.
 - **Verified:** iOS `AIiOSTests` 59/59 (incl. parity both ways), Android 42/42 JVM tests,
   `assembleDebug` + androidTest APK build; new iOS build installed on the iPhone. **Not yet
   verified on a device:** the fallback and SMS fixes (needs a real prompt on the phone).
