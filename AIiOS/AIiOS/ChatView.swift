@@ -607,6 +607,7 @@ struct ChatView: View {
         inferTask = Task.detached(priority: .userInitiated) {
             var taskHistory     = historySnapshot
             var pendingChart: UIImage? = nil
+            var lastToolDisplay: String? = nil
 
             chatLog.info("  Task started turn=\(turnIndex)")
             do {
@@ -643,11 +644,12 @@ struct ChatView: View {
                     // Execute the tool
                     let toolResultVal: ToolResult
                     if let tool = ToolRegistry.shared.find(toolCall.toolName) {
-                        toolResultVal = await tool.execute(toolCall.args)
+                        toolResultVal = await tool.executeWithTimeout(toolCall.args)
                     } else {
                         toolResultVal = .text("Tool '\(toolCall.toolName)' not found.")
                     }
                     let toolResultText = toolResultVal.modelText
+                    lastToolDisplay = toolResultVal.displayText
 
                     // Capture any chart image
                     if case .image(let img, _) = toolResultVal {
@@ -702,6 +704,13 @@ struct ChatView: View {
                 }
 
                 // ── Final response ────────────────────────────────────────────
+                // After a tool ran, the model sometimes says nothing (seen with
+                // toggle_torch, 2026-12-03) — show the tool's own result rather
+                // than a blank bubble.
+                if response.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                   let shown = lastToolDisplay {
+                    response = shown
+                }
                 taskHistory.append(InferenceMessage(role: "assistant", text: response))
                 guard !Task.isCancelled else { return }
                 let chartToAttach = pendingChart

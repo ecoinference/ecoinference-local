@@ -108,4 +108,18 @@ final class RouterFactExtractorTests: XCTestCase {
         RouterFactExtractor.mergeSemantic(["mentionsSensitiveDomain": .bool(false)], into: &kw)
         XCTAssertTrue(boolValue(kw, "mentionsSensitiveDomain"))
     }
+
+    func testConversationTurns_countsOnlyUserQuestions() {
+        let history = [
+            InferenceMessage(role: "system", text: "You are helpful."),
+            InferenceMessage(role: "user", text: "Turn on the flashlight"),
+            InferenceMessage(role: "assistant", text: "<tool_call>{}</tool_call>"),
+            InferenceMessage(role: "user", text: "[Tool result: toggle_torch] {\"torch\":true}"),
+            InferenceMessage(role: "assistant", text: "Done."),
+            InferenceMessage(role: "user", text: "<tool_result>{}</tool_result>"),
+            InferenceMessage(role: "user", text: "(Tool budget exhausted. Answer now.)"),
+            InferenceMessage(role: "user", text: "Thanks"),
+        ]
+        XCTAssertEqual(RouterFactExtractor.userTurns(history), 2)
+    }
 }

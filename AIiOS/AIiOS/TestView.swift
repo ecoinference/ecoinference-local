@@ -951,7 +951,7 @@ Available tools:
                 }
                 print("[E2E] \(tc.id) tool=\(toolCall.toolName) args keys=\(toolCall.args.keys.sorted())")
                 if let tool = ToolRegistry.shared.find(toolCall.toolName) {
-                    let toolResult = await tool.execute(toolCall.args)
+                    let toolResult = await tool.executeWithTimeout(toolCall.args)
                     lastToolResult = toolResult
 
                     // If the tool produced an image or HTML, we have everything

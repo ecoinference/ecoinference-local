@@ -10,7 +10,7 @@ enum RouterFactExtractor {
         return [
             "promptLength":            .int(prompt.count),
             "wordCount":               .int(prompt.split(separator: " ").count),
-            "conversationTurns":       .int(history.count),
+            "conversationTurns":       .int(userTurns(history)),
             "hasImage":                .bool(hasImage),
             "hasCodeBlock":            .bool(prompt.contains("```")),
             "hasMathSymbols":          .bool(containsMathSymbols(lower)),
@@ -21,6 +21,20 @@ enum RouterFactExtractor {
             "hasRecencyCue":           .bool(hasRecencyCue(lower)),
         ]
     }
+
+    /// Questions the user actually asked. `history` also carries the system
+    /// prompt, replies and tool results (sent to the engine as role "user"), and
+    /// counting all of them tripped the long_conversation rule (> 20) after
+    /// about 10 questions on the iPhone (2026-12-03). Mirrors Android.
+    static func userTurns(_ history: [InferenceMessage]) -> Int {
+        history.filter { m in
+            m.role == "user" && !syntheticUserPrefixes.contains { m.text.hasPrefix($0) }
+        }.count
+    }
+
+    /// Engine-facing "user" messages the app writes itself: tool results (iOS
+    /// and Android formats) and the tool-budget nudge. Keep in sync with Android.
+    private static let syntheticUserPrefixes = ["[Tool result:", "<tool_result>", "(Tool budget exhausted"]
 
     /// Merges Needle's semantic facts over the keyword facts (the embedder
     /// replaces the keyword-derived semantic facts when available — docs/

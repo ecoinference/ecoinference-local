@@ -109,4 +109,18 @@ class RouterFactExtractorTest {
         RouterFactExtractor.mergeSemantic(mapOf("mentionsSensitiveDomain" to FactValue.BoolValue(false)), kw)
         assertTrue(bool(kw, "mentionsSensitiveDomain"))
     }
+
+    @Test fun conversationTurns_countsOnlyUserQuestions() {
+        val history = listOf(
+            InferenceMessage("system", "You are helpful."),
+            InferenceMessage("user", "Turn on the flashlight"),
+            InferenceMessage("assistant", "<tool_call>{}</tool_call>"),
+            InferenceMessage("user", "[Tool result: toggle_torch] {\"torch\":true}"),
+            InferenceMessage("assistant", "Done."),
+            InferenceMessage("user", "<tool_result>{}</tool_result>"),
+            InferenceMessage("user", "(Tool budget exhausted. Answer now.)"),
+            InferenceMessage("user", "Thanks"),
+        )
+        assertEquals(2, RouterFactExtractor.userTurns(history))
+    }
 }
