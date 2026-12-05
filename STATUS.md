@@ -51,7 +51,8 @@ work:
 - Retest on the iPhone: sympy now answered (x = 2, 3); moon phase answered in a
   sentence this time. Distance found one more bug: iOS didn't convert Gemma's
   `<|"|>…<|"|>` string markers (Android did) and passed `|>distance<|` to the tool —
-  fixed (`AgentLoop.convertNativeStrings`), distance retest pending.
+  fixed (`AgentLoop.convertNativeStrings`). Verified: Paris–Berlin 877 km, London→New
+  York bearing 288° (WNW).
 
 ### 2026-12-05 — Python tool testing on the iPhone; stuck chat when model memory fills
 
