@@ -300,13 +300,17 @@ fun runAgentLoop(
  *   2. Shorthand:       tool_name{"param":"value"}
  *   3. Bare name:       tool_name
  */
-internal fun parseToolCall(raw: String): Pair<String, String>? {
+internal fun parseToolCall(rawIn: String): Pair<String, String>? {
+    val raw = stripTrailingCloseTag(rawIn)
     if (raw.startsWith("{")) {
         // Multi-attempt parse, each step progressively more aggressive at repair —
         // mirrors iOS AgentLoop.swift. Most responses parse on the first try;
         // the later steps only kick in for malformed/truncated tool calls
         // (e.g. a stray "/>" where the model should have closed the JSON).
         tryParseCanonical(raw)?.let { return it }
+        // Two calls in one reply — `{…open_url…},{…compute_geometry…}` (Xiaomi,
+        // E2B, 2026-12-05): take the first complete object.
+        firstJsonObject(raw)?.let { first -> tryParseCanonical(first)?.let { return it } }
         val escaped = escapeControlCharsInStrings(raw)
         tryParseCanonical(escaped)?.let { return it }
         val sanitized = sanitizeStructuralGarbage(escaped)
@@ -316,23 +320,61 @@ internal fun parseToolCall(raw: String): Pair<String, String>? {
         Log.e(TAG, "Canonical JSON parse failed after all repair attempts: $raw")
         return null
     }
+    return parseShorthand(raw)
+}
 
-    val braceIdx = raw.indexOf('{')
-    if (braceIdx > 0) {
-        val toolName  = raw.substring(0, braceIdx).trim()
-        val rawArgs   = raw.substring(braceIdx).trim()
-        val fixedArgs = normaliseJsonKeys(rawArgs)
-        return try {
-            jsonParser.parseToJsonElement(fixedArgs)
-            Pair(toolName, fixedArgs)
-        } catch (e: Exception) {
-            Log.e(TAG, "Shorthand parse failed for '$fixedArgs': ${e.message}")
-            Pair(toolName, "{}")
+/** Tools whose only parameter is `code`: `run_python>print(1)` means {"code":"print(1)"}. */
+internal val CODE_TOOLS = setOf("run_python", "edit_image")
+private val TOOL_NAME_RE = Regex("^[A-Za-z_][A-Za-z0-9_]*")
+private val TRAILING_CLOSE_TAG_RE = Regex("(</tool_call>|<tool_call\\|>)\\s*$")
+
+/** Drops a close tag left on the content — `<tool_call>…<tool_call|>` mixes the two formats. */
+private fun stripTrailingCloseTag(s: String): String = s.trim().replace(TRAILING_CLOSE_TAG_RE, "").trim()
+
+/**
+ * Parses the non-JSON call forms the small models write, into (toolName, argsJson):
+ *   name / call:name / name{} / name()         → no args
+ *   name{…} / call:name{…} (relaxed keys, <|"|> strings)
+ *   name={…}, name:{…}, name,{…}               (Xiaomi E2B, 2026-12-05)
+ *   run_python>code                            → {"code": code}
+ * Mirrors iOS AgentLoop.parseShorthand.
+ */
+internal fun parseShorthand(rawIn: String): Pair<String, String>? {
+    val rest = stripTrailingCloseTag(rawIn).removePrefix("call:")
+    val name = TOOL_NAME_RE.find(rest)?.value ?: return null
+    val tail = rest.substring(name.length).trimStart { it in "=:,>" || it.isWhitespace() }.trim()
+    if (tail.isEmpty() || tail == "{}" || tail == "()") return Pair(name, "{}")
+    if (tail.startsWith("{")) {
+        val obj = firstJsonObject(tail) ?: tail
+        val fixed = normaliseJsonKeys(convertNativeStrings(obj))
+        return if (runCatching { jsonParser.parseToJsonElement(fixed) }.isSuccess) {
+            Pair(name, fixed)
+        } else {
+            Log.e(TAG, "Shorthand args parse failed for '$fixed'")
+            Pair(name, "{}")
         }
     }
+    if (name in CODE_TOOLS) {
+        return Pair(name, "{\"code\":" + kotlinx.serialization.json.JsonPrimitive(tail).toString() + "}")
+    }
+    return null
+}
 
-    val bare = raw.trim()
-    if (bare.isNotBlank() && !bare.contains(" ")) return Pair(bare, "{}")
+/** The first complete `{…}` at the start of [s] (strings and escapes respected), or null. */
+internal fun firstJsonObject(s: String): String? {
+    if (!s.startsWith("{")) return null
+    var depth = 0
+    var inString = false
+    var escape = false
+    for ((i, c) in s.withIndex()) {
+        if (escape) { escape = false; continue }
+        when {
+            inString && c == '\\' -> escape = true
+            c == '"' -> inString = !inString
+            !inString && c == '{' -> depth++
+            !inString && c == '}' -> { depth--; if (depth == 0) return s.substring(0, i + 1) }
+        }
+    }
     return null
 }
 
@@ -425,39 +467,13 @@ private fun autoCloseJson(s: String): String {
  *   3. Convert <|"|>value<|"|> spans to properly JSON-escaped "value" strings.
  *   4. Parse the resulting JSON object.
  */
-internal fun parseNativeToolCall(raw: String): Pair<String, String>? {
-    val withoutPrefix = if (raw.startsWith("call:")) raw.removePrefix("call:") else raw
-
-    val braceIdx = withoutPrefix.indexOf('{')
-    if (braceIdx < 0) {
-        // Bare tool name
-        val name = withoutPrefix.trim()
-        return if (name.isNotBlank()) Pair(name, "{}") else null
-    }
-
-    val toolName = withoutPrefix.substring(0, braceIdx).trim()
-    val argsRaw  = withoutPrefix.substring(braceIdx)
-
-    // Convert <|"|>....<|"|> spans to JSON-escaped "..." strings
-    val argsJson = convertNativeStrings(argsRaw)
-    Log.d(TAG, "Native args converted: $argsJson")
-
-    val fixedArgs = normaliseJsonKeys(argsJson)
-    return try {
-        jsonParser.parseToJsonElement(fixedArgs)
-        Pair(toolName, fixedArgs)
-    } catch (e: Exception) {
-        Log.e(TAG, "Native args parse failed for '$fixedArgs': ${e.message}")
-        // Return with raw args as the "code" field as a fallback
-        Pair(toolName, "{}")
-    }
-}
+internal fun parseNativeToolCall(raw: String): Pair<String, String>? = parseShorthand(raw)
 
 /**
  * Replaces Gemma 4's <|"|>value<|"|> string delimiters with
  * properly JSON-escaped "value" strings.
  */
-private fun convertNativeStrings(s: String): String {
+internal fun convertNativeStrings(s: String): String {
     val delim = "<|\"|>"
     val result = StringBuilder()
     var i = 0

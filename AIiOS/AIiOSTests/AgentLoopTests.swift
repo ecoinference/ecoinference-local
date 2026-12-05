@@ -263,4 +263,23 @@ final class AgentLoopTests: XCTestCase {
         XCTAssertEqual(bare?.args["message"] as? String, #"Say "hi""#)
         XCTAssertEqual(AgentLoop.convertNativeStrings("{a:1}"), "{a:1}")
     }
+
+    // MARK: - Xiaomi E2B call forms (2026-12-05)
+
+    func testParsesSeparatorAndCodeForms() {
+        let torch = AgentLoop.parse(#"<tool_call>toggle_torch={"on":true}</tool_call>"#)
+        XCTAssertEqual(torch?.toolName, "toggle_torch")
+        XCTAssertEqual(torch?.args["on"] as? Bool, true)
+        let sms = AgentLoop.parse(#"<|tool_call>call:send_sms,{"to":"+15551234567","message":"I'm late"}<tool_call|>"#)
+        XCTAssertEqual(sms?.toolName, "send_sms")
+        XCTAssertEqual(sms?.args["message"] as? String, "I'm late")
+        let py = AgentLoop.parse("<tool_call>run_python>import math\nprint(math.factorial(5))</tool_call>")
+        XCTAssertEqual(py?.toolName, "run_python")
+        XCTAssertEqual(py?.args["code"] as? String, "import math\nprint(math.factorial(5))")
+        let mixed = AgentLoop.parse(#"<tool_call>run_python{"code":"print(1)"}<tool_call|>"#)
+        XCTAssertEqual(mixed?.args["code"] as? String, "print(1)")
+        let two = AgentLoop.parse(#"<tool_call>{"name":"get_battery","args":{}},{"name":"show_map","args":{}}}"#)
+        XCTAssertEqual(two?.toolName, "get_battery")
+        XCTAssertNil(AgentLoop.parse("<tool_call>show map please</tool_call>"))
+    }
 }

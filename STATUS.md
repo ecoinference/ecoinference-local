@@ -44,6 +44,10 @@ work:
   were answered without a tool (E4B declined to run `while True: pass` and a 3-billion
   loop), so the Python time limit is verified on iOS only. E4B got the closed-form sum
   wrong (said 13.5×10¹⁸; it is 4.5×10¹⁸) — model weakness.
+- **E2B on the Xiaomi (GPU), 10 prompts:** 5 tool calls failed to parse — the model wrote
+  `toggle_torch={…}`, `send_sms,{…}`, `run_python>code`, `{…}<tool_call|>` with mixed
+  tags, and two calls in one reply. Both parsers now accept all of these
+  (`parseShorthand`, `firstJsonObject`; same rules on iOS and Android). Retest pending.
 
 ### 2026-12-05 — Shorter tool prompt (both platforms)
 
