@@ -51,7 +51,9 @@ From an iPhone retest. All mirrored iOS + Android unless noted; unit tests green
   iPhone: "When is sunset today?" → 16:36, day length 558 min (Iowa).
 - **iOS parser accepts shorthand tool calls** (bare `show_map`, `call:show_map`,
   `name{…}`), as Android already did — "Show me where I am on a map" failed to
-  parse in the retest. Raw text is now logged on a parse failure. Map retest pending.
+  parse in the retest. Raw text is now logged on a parse failure. Verified on the iPhone: Maps opened at
+  the phone's location, reply "Opened Maps at your current location." with no
+  follow-up model call.
 - **iOS debug log records each final reply** (first 160 chars), so problems like
   the earlier silent SMS turn are visible.
 
