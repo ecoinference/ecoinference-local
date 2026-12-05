@@ -46,12 +46,14 @@ Ran 8 `run_python` prompts on the iPhone (E2B, 4096-token context).
   Verified: the 8-prompt rerun cleared memory three times and every reply was answered.
 - **Fixed (both):** `runner.py` stops user code after 40 s (`CodeTimeLimit`, raised in
   the running thread) — before, `while True: pass` kept a core busy after the tool's
-  45 s limit and the next reply took 25 s instead of 9 s. Verified on the Mac;
-  iPhone retest pending.
+  45 s limit and the next reply took 25 s instead of 9 s. Verified on the iPhone:
+  the loop was stopped at 40 s with a clear error, and the next answer took 8 s again.
 - **Results:** sympy, numpy, pandas (sum of squares 55), matplotlib plot, `1/0`
   explanation — all correct. Model weaknesses, not fixed: it reformatted 2^100 with
   wrong commas; it read the title of example.com as "<html>"; once it wrote a malformed
   `run_python_code>` call and ran out of output tokens.
+- The system prompt alone is 8,292 chars (~2,370 tokens est.) — over half of E2B's
+  4,096-token context.
 - Each Python turn uses roughly a quarter of E2B's context (system prompt with 18 tools
   + code + output), so memory clears about every 2–3 tool turns. Trimming the tool list
   in the system prompt would stretch that.
