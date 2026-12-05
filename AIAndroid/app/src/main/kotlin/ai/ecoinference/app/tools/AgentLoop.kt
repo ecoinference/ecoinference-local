@@ -222,7 +222,11 @@ fun runAgentLoop(
         // a location tool stuck on an unanswered permission prompt froze the iOS chat.
         val result: ToolResult = try {
             kotlinx.coroutines.withTimeoutOrNull(TOOL_TIMEOUT_MS) { tool.execute(toolArgs) }
-                ?.also { Log.d(TAG, "Tool result: ${it.modelText().take(200)}") }
+                ?.also {
+                    val text = it.modelText()
+                    // Errors in full (a Python traceback's cause is at the end); other results trimmed.
+                    Log.d(TAG, "Tool result: ${if (text.contains("\"error\"")) text.take(4000) else text.take(200)}")
+                }
                 ?: ToolResult.Text(
                     "{\"error\":\"The $toolName tool didn't finish within ${TOOL_TIMEOUT_MS / 1000} seconds " +
                         "and was stopped. If a permission prompt is showing, answer it and ask again.\"}"
