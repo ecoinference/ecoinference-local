@@ -573,6 +573,7 @@ struct ChatView: View {
             if !systemParts.isEmpty {
                 inferenceHistory.append(InferenceMessage(role: "system",
                                                          text: systemParts.joined(separator: "\n\n")))
+                dlog("system prompt: \(systemParts.joined(separator: "\n\n").count) chars (~\(ChatMemory.estimatedTokens(inferenceHistory)) tokens) of a \(InferenceService.shared.contextTokens)-token context")
             }
         }
 
@@ -610,8 +611,29 @@ struct ChatView: View {
             var lastToolDisplay: String? = nil
 
             chatLog.info("  Task started turn=\(turnIndex)")
+            // The engine keeps one conversation, and once its context is full
+            // every reply comes back empty, forever (iPhone 2026-12-05: after
+            // four run_python turns even "What is the capital of France?" got
+            // a blank reply). Start the model's memory fresh — system prompt
+            // plus this question — when the chat is near the limit, or when a
+            // reply comes back empty anyway.
+            var memoryCleared = false
+            let clearMemory = { (why: String) in
+                dlog("chat memory: clearing (\(why)) — \(taskHistory.count) messages, ~\(ChatMemory.estimatedTokens(taskHistory)) tokens of \(inference.contextTokens)")
+                inference.resetConversation()
+                taskHistory = taskHistory.filter { $0.role == "system" } + [taskHistory[taskHistory.count - 1]]
+                memoryCleared = true
+            }
             do {
+                if ChatMemory.isNearlyFull(taskHistory, contextTokens: inference.contextTokens) {
+                    clearMemory("near the context limit")
+                }
                 var response = try inference.chat(messages: taskHistory)
+                if response.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                   !memoryCleared, taskHistory.filter({ $0.role == "user" }).count > 1 {
+                    clearMemory("empty reply")
+                    response = try inference.chat(messages: taskHistory)
+                }
                 chatLog.info("  chat() turn=\(turnIndex) chars=\(response.count)")
 
                 // ── Agentic tool loop ─────────────────────────────────────────
@@ -724,6 +746,9 @@ struct ChatView: View {
                    let shown = lastToolDisplay {
                     response = shown
                 }
+                if response.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    response = "(The model gave no answer — try asking again, or start a new chat.)"
+                }
                 let untrimmed = response.count
                 response = AgentLoop.trimRepetition(response)
                 if response.count != untrimmed {
@@ -731,6 +756,10 @@ struct ChatView: View {
                 }
                 dlog("final reply turn=\(turnIndex) chars=\(response.count): \(response.prefix(160).replacingOccurrences(of: "\n", with: " ⏎ "))")
                 taskHistory.append(InferenceMessage(role: "assistant", text: response))
+                if memoryCleared {
+                    // After the history entry, so the note isn't fed back to the model.
+                    response += "\n\n_" + ChatMemory.clearedNote + "_"
+                }
                 guard !Task.isCancelled else { return }
                 let chartToAttach = pendingChart
                 let capturedSourcePrompt = text

@@ -246,6 +246,8 @@ final class LiteRtLmEngine {
     /// Each 16×16 patch costs one KV token; an 800 px image generates ~2500 patches which
     /// overflows a 2048-token context after output reservation.
     private var maxVisionDimension: CGFloat = 800
+    /// Total KV-cache budget the engine was loaded with (prompt + history + output).
+    private(set) var contextTokens: Int = 4096
     /// Max output tokens for the conversation session config — smaller for low-context models
     /// to leave more KV budget available for image patches and the prompt prefill.
     private var maxConvOutputTokens: Int32 = 512
@@ -411,6 +413,7 @@ final class LiteRtLmEngine {
         // reservation down so patch tokens + text + output fit inside maxNumTokens.
         //   E4B (2048): 448 px → 28×28 = 784 patches; 256 output → input budget 1792 ✓
         //   E2B (4096): 800 px → 50×50 = 2500 patches; 512 output → input budget 3584 ✓
+        contextTokens       = maxNumTokens
         maxVisionDimension  = maxNumTokens <= 2048 ? 448 : 800
         maxConvOutputTokens = maxNumTokens <= 2048 ? 256 : 512
         dlog("load: maxVisionDimension=\(Int(maxVisionDimension))px maxConvOutputTokens=\(maxConvOutputTokens)")

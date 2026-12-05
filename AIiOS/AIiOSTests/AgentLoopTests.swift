@@ -209,4 +209,17 @@ final class AgentLoopTests: XCTestCase {
         XCTAssertEqual(call?.toolName, "get_sun_times")
         XCTAssertEqual(call?.args["latitude"] as? Double, 41.8)
     }
+
+    // MARK: - Chat memory
+
+    func testChatMemoryNearlyFull() {
+        let sys = InferenceMessage(role: "system", text: String(repeating: "x", count: 7000))  // ~2000 tokens
+        let q   = InferenceMessage(role: "user", text: "What is 2+2?")
+        let a   = InferenceMessage(role: "assistant", text: String(repeating: "y", count: 3500)) // ~1000
+        XCTAssertFalse(ChatMemory.isNearlyFull([sys, q], contextTokens: 4096), "one question is never full")
+        XCTAssertFalse(ChatMemory.isNearlyFull([sys, q, InferenceMessage(role: "assistant", text: "4"), q],
+                                               contextTokens: 4096))
+        XCTAssertTrue(ChatMemory.isNearlyFull([sys, q, a, q], contextTokens: 4096))
+        XCTAssertFalse(ChatMemory.isNearlyFull([sys, q, a, q], contextTokens: 8192))
+    }
 }

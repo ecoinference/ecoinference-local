@@ -61,6 +61,9 @@ final class InferenceService {
         engine.cancelActiveSession()
     }
 
+    /// KV-cache budget of the loaded model (prompt + history + output).
+    var contextTokens: Int { engine.contextTokens }
+
     func resetConversation() {
         lock.lock(); defer { lock.unlock() }
         engine.resetConversation()

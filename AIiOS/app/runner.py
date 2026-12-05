@@ -44,7 +44,48 @@ except ImportError:
     pass
 
 
-def run_code(code: str) -> list:
+# ── Time limit ────────────────────────────────────────────────────────────────
+# The app stops waiting for a tool after 45 s, but that doesn't stop Python:
+# on the iPhone (2026-12-05) `while True: pass` kept a core busy after the
+# tool had timed out, and the next reply took ~3x longer. Stop the code
+# itself, just before the app's own limit, by raising an exception in the
+# thread running it (delivered between bytecodes, so a long C call such as a
+# big numpy op finishes first).
+TIME_LIMIT_SECONDS = 40
+
+
+class CodeTimeLimit(BaseException):
+    """BaseException so user code's `except Exception:` can't swallow it."""
+
+
+def _start_time_limit(seconds: float):
+    """Arm the limit for the calling thread; returns a disarm() function."""
+    import ctypes  # noqa: PLC0415
+    import threading  # noqa: PLC0415
+
+    target = threading.get_ident()
+    lock = threading.Lock()
+    state = {"armed": True}
+
+    def fire():
+        with lock:
+            if state["armed"]:
+                ctypes.pythonapi.PyThreadState_SetAsyncExc(
+                    ctypes.c_ulong(target), ctypes.py_object(CodeTimeLimit))
+
+    timer = threading.Timer(seconds, fire)
+    timer.daemon = True
+    timer.start()
+
+    def disarm():
+        with lock:
+            state["armed"] = False
+        timer.cancel()
+
+    return disarm
+
+
+def run_code(code: str, time_limit: float = TIME_LIMIT_SECONDS) -> list:
     """Execute code and return [type, value]."""
 
     # ── Capture stdout ────────────────────────────────────────────────────────
@@ -54,7 +95,18 @@ def run_code(code: str) -> list:
     namespace: dict = {}
 
     try:
-        exec(compile(code, "<run_code>", "exec"), namespace)  # noqa: S102
+        disarm = _start_time_limit(time_limit)
+    except Exception:  # no ctypes: run without a limit (the app's own limit still applies)
+        disarm = lambda: None  # noqa: E731
+    try:
+        try:
+            exec(compile(code, "<run_code>", "exec"), namespace)  # noqa: S102
+        finally:
+            disarm()
+    except CodeTimeLimit:
+        sys.stdout = old_stdout
+        return ["error", f"The code was stopped after {time_limit:g} seconds (time limit). "
+                         "Look for an endless loop, or do less work."]
     except Exception:
         sys.stdout = old_stdout
         return ["error", traceback.format_exc().strip()]
