@@ -63,9 +63,9 @@ status). What remains, in order:
    `24030PN60G` (API 36): 0 regressions, 13/15 known_miss converted (tuning 9/11, holdout
    4/4), embed latency median 10 ms (min 5, max 167) — identical conversion to the iPhone run
    and the Mac GO record. See STATUS.md.
-5. **Re-run the Android on-device corpus test with the recency-cue gate** (exemplar config
-   v2: current events 0.24, sensitive 0.25 — 2026-12-03). iOS is 0 regressions / 11/15 on
-   the 54-case corpus; Android not yet re-measured. ce-02/ce-05 (cue-bearing news questions
+5. ~~**Re-run the Android on-device corpus test with the recency-cue gate**~~ — **DONE
+   2026-12-05** on the Xiaomi: 0 regressions, 11/15 known_miss converted, embed median
+   9 ms — same as iOS (exemplar config v2: current events 0.24, sensitive 0.25). ce-02/ce-05 (cue-bearing news questions
    scoring 0.21) could be won back with more current-events exemplars — re-check the
    cue-bearing everyday cases (`cue-*`) stay local if so (STATUS.md 2026-12-03).
 
