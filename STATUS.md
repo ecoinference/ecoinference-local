@@ -47,7 +47,13 @@ work:
 - **E2B on the Xiaomi (GPU), 10 prompts:** 5 tool calls failed to parse — the model wrote
   `toggle_torch={…}`, `send_sms,{…}`, `run_python>code`, `{…}<tool_call|>` with mixed
   tags, and two calls in one reply. Both parsers now accept all of these
-  (`parseShorthand`, `firstJsonObject`; same rules on iOS and Android). Retest pending.
+  (`parseShorthand`, `firstJsonObject`; same rules on iOS and Android). Retest on the
+  Xiaomi: flashlight, sympy (x = 2, 3), SMS, sunset, capitals all right; distance failed on
+  garbage the model wrote (`"lon2":13. Berlin`), not recoverable.
+- **Found:** after a chart run failed, the next Python run returned that stale figure
+  (`print(math.factorial(20))` → "Python-generated plot") and the model invented a number.
+  `runner.py` (both) now closes all figures before each run. The bar-chart failure itself
+  isn't reproducible on the Mac; Android now logs tool errors in full to find it.
 
 ### 2026-12-05 — Shorter tool prompt (both platforms)
 

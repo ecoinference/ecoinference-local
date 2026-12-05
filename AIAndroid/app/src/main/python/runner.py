@@ -112,6 +112,16 @@ def run_code(code: str, time_limit: float = TIME_LIMIT_SECONDS) -> list:
 
     namespace: dict = {}
 
+    # Start with no figures: a run that failed after plt.figure() used to leave
+    # its figure open, and the next run returned that stale chart instead of
+    # its own output (Xiaomi, 2026-12-05: print(math.factorial(20)) came back
+    # as "Python-generated plot").
+    try:
+        import matplotlib.pyplot as _plt  # noqa: PLC0415
+        _plt.close("all")
+    except ImportError:
+        pass
+
     try:
         disarm = _start_time_limit(time_limit)
     except Exception:  # no ctypes: run without a limit (the app's own limit still applies)
