@@ -350,18 +350,38 @@ internal fun parseShorthand(rawIn: String): Pair<String, String>? {
     if (tail.isEmpty() || tail == "{}" || tail == "()") return Pair(name, "{}")
     if (tail.startsWith("{")) {
         val obj = firstJsonObject(tail) ?: tail
-        val fixed = normaliseJsonKeys(convertNativeStrings(obj))
-        return if (runCatching { jsonParser.parseToJsonElement(fixed) }.isSuccess) {
-            Pair(name, fixed)
-        } else {
-            Log.e(TAG, "Shorthand args parse failed for '$fixed'")
-            Pair(name, "{}")
+        val keyed = normaliseJsonKeys(convertNativeStrings(obj))
+        // Multi-line code arrives with real line breaks inside the JSON string
+        // (Xiaomi E2B, 2026-12-05: every multi-line run_python lost its code and
+        // failed with "'code' parameter missing"). Same repairs as the canonical path.
+        val escaped = escapeControlCharsInStrings(keyed)
+        for (candidate in listOf(keyed, escaped, autoCloseJson(sanitizeStructuralGarbage(escaped)))) {
+            if (runCatching { jsonParser.parseToJsonElement(candidate) }.isSuccess) return Pair(name, candidate)
         }
+        // Code with unescaped quotes inside — plt.title("Sine") ends the JSON string
+        // early (Xiaomi E2B, 2026-12-05). For a code-only tool, everything between
+        // `code: "` and the closing `"}` is the code.
+        if (name in CODE_TOOLS) looseCode(obj)?.let {
+            return Pair(name, "{\"code\":" + kotlinx.serialization.json.JsonPrimitive(it).toString() + "}")
+        }
+        Log.e(TAG, "Shorthand args parse failed for '$keyed'")
+        return Pair(name, "{}")
     }
     if (name in CODE_TOOLS) {
         return Pair(name, "{\"code\":" + kotlinx.serialization.json.JsonPrimitive(tail).toString() + "}")
     }
     return null
+}
+
+private val LOOSE_CODE_RE = Regex("""^\{\s*"?code"?\s*:\s*"(.*)"\s*\}$""", RegexOption.DOT_MATCHES_ALL)
+
+/** The code in `{code: "…"}` taken verbatim, quotes inside it and all; escapes undone. Mirrors iOS. */
+internal fun looseCode(obj: String): String? {
+    val body = LOOSE_CODE_RE.find(obj.trim())?.groupValues?.get(1) ?: return null
+    // Real line breaks mean the model wrote the code raw: a "\n" inside it then belongs
+    // to a Python string literal and must stay as written.
+    if ('\n' in body) return body
+    return body.replace("\\n", "\n").replace("\\t", "\t").replace("\\\"", "\"")
 }
 
 /** The first complete `{…}` at the start of [s] (strings and escapes respected), or null. */

@@ -25,18 +25,37 @@ object PythonTools {
             execute       = { args ->
                 val code = extractCode(args)
                     ?: return@ToolDefinition ToolResult.Text("""{"error":"'code' parameter missing"}""")
-                PythonRunner.execute(code)
+                withRetryHint(PythonRunner.execute(code))
             }
         ))
     }
 
-    private fun extractCode(args: String): String? {
-        val match = Regex(""""code"\s*:\s*"((?:[^"\\]|\\.)*)"""", RegexOption.DOT_MATCHES_ALL)
-            .find(args) ?: return null
-        return match.groupValues[1]
-            .replace("\\n", "\n")
-            .replace("\\t", "\t")
-            .replace("\\\"", "\"")
-            .replace("\\\\", "\\")
+    /**
+     * After a Python error E2B tended to apologise and guess the answer (a wrong
+     * standard deviation on the Xiaomi). No double quotes or backslashes: spliced
+     * into JSON as is. Mirrors iOS PythonTools.retryHint.
+     */
+    internal const val RETRY_HINT = "Fix the code and call run_python again. Do not guess the result without running it."
+
+    internal fun withRetryHint(result: ToolResult): ToolResult {
+        val t = (result as? ToolResult.Text)?.text ?: return result
+        if (!t.startsWith("{") || !t.endsWith("}") || !t.contains("\"error\"")) return result
+        return ToolResult.Text(t.dropLast(1) + ",\"hint\":\"" + RETRY_HINT + "\"}")
+    }
+
+    /** The "code" string, JSON escapes undone in one pass (a Python "\\n" literal stays). */
+    internal fun extractCode(args: String): String? =
+        runCatching {
+            (kotlinx.serialization.json.Json.parseToJsonElement(args) as kotlinx.serialization.json.JsonObject)["code"]
+                ?.let { (it as kotlinx.serialization.json.JsonPrimitive).content }
+        }.getOrNull()?.takeIf { it.isNotEmpty() } ?: looseExtract(args)
+
+    /** For args that are not valid JSON: escapes undone left to right, so "\\\\n" stays "\\n". */
+    private fun looseExtract(args: String): String? {
+        val raw = Regex(""""code"\s*:\s*"((?:[^"\\]|\\.)*)"""", RegexOption.DOT_MATCHES_ALL)
+            .find(args)?.groupValues?.get(1) ?: return null
+        return Regex("""\\(.)""").replace(raw) { m ->
+            when (val c = m.groupValues[1]) { "n" -> "\n"; "t" -> "\t"; else -> c }
+        }.takeIf { it.isNotEmpty() }
     }
 }

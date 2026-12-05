@@ -13,7 +13,7 @@ may have landed from another machine. After finishing meaningful work, update th
 section below, commit, and push, so the next session (on any machine) starts from an accurate
 picture. Keep entries short and factual — this is a status board, not a design doc.
 
-Last updated: 2026-12-03, from the macOS/mobile machine.
+Last updated: 2026-12-05, from the macOS/mobile machine.
 
 **Companion docs.** This file is *what happened and when*. Two others cover *why things are
 the way they are* — read them before touching inference, tool calling, theming or device
@@ -31,6 +31,22 @@ work:
 ---
 
 ## Mobile (iOS + Android)
+
+### 2026-12-05 — Python tool on the Xiaomi with E2B (both platforms changed)
+- **Fixed in the app:**
+  - `run_python{code: "…"}` whose code holds unescaped quotes (`plt.title("Sine")`) lost its
+    code ("'code' parameter missing"). New `looseCode` fallback takes the code verbatim; when
+    the code has real line breaks, a Python `"\n"` literal is kept as written.
+  - `run_python_code`, `python`, `run_code`, `execute_python` now resolve to `run_python`.
+  - Android `PythonTools.extractCode` undid `\n` before `\\`, breaking `"\n"` literals; it now
+    parses JSON (with a left-to-right fallback).
+  - A Python error now carries a hint: fix the code and call `run_python` again, don't guess.
+- **Verified on the Xiaomi (E2B):** bar chart, factorial, `1/0` (when it calls the tool), numpy
+  (code ran and gave 12.315…).
+- **Still failing, model behaviour:** E2B often writes a ```python block plus a made-up
+  "Output" instead of calling the tool (pandas sum given as 75 and 564; the answer is 55);
+  writes broken matplotlib code (`plt.タイトル`, `plt.grid_bar`) and after the error prints
+  code rather than retrying, hint or not; copied 12.315 back as "2.3.155316140744".
 
 ### 2026-12-05 — Android device run (Xiaomi 24030PN60G, E4B)
 
