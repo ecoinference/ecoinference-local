@@ -255,4 +255,12 @@ final class AgentLoopTests: XCTestCase {
         // A valid string value containing a colon is left alone.
         XCTAssertEqual(AgentLoop.parse(#"call:send_sms{to:"555",message:"note:5 pm"}"#)?.args["message"] as? String, "note:5 pm")
     }
+
+    func testConvertsGemmaNativeStringMarkers() {
+        let call = AgentLoop.parse(#"<|tool_call>call:compute_geometry{operation:<|"|>distance<|"|>,lat1:48.8566,lon1:2.3522,lat2:52.52,lon2:13.405}<tool_call|>"#)
+        XCTAssertEqual(call?.args["operation"] as? String, "distance")
+        let bare = AgentLoop.parse(#"call:send_sms{to:<|"|>555<|"|>,message:<|"|>Say "hi"<|"|>}"#)
+        XCTAssertEqual(bare?.args["message"] as? String, #"Say "hi""#)
+        XCTAssertEqual(AgentLoop.convertNativeStrings("{a:1}"), "{a:1}")
+    }
 }

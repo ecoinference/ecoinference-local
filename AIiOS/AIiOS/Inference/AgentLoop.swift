@@ -89,6 +89,11 @@ enum AgentLoop {
             .replacingOccurrences(of: "\\s*```$",          with: "", options: .regularExpression)
             .trimmingCharacters(in: .whitespacesAndNewlines)
 
+        // Gemma's native string markers: operation:<|"|>distance<|"|> means
+        // "distance". Without this iOS passed `|>distance<|` to the tool
+        // (iPhone, 2026-12-05). Mirrors Android convertNativeStrings.
+        jsonStr = convertNativeStrings(jsonStr)
+
         // Gemma native format: call:TOOLNAME{...}
         if jsonStr.hasPrefix("call:") {
             let afterCall = jsonStr.dropFirst(5) // strip "call:"
@@ -137,6 +142,31 @@ enum AgentLoop {
     }
 
     // ── Internal helpers ──────────────────────────────────────────────────────
+
+    /// Replaces each `<|"|>value<|"|>` with a JSON string literal.
+    static func convertNativeStrings(_ s: String) -> String {
+        let delim = #"<|"|>"#
+        guard s.contains(delim) else { return s }
+        var out = ""
+        var rest = Substring(s)
+        while let open = rest.range(of: delim) {
+            out += rest[..<open.lowerBound]
+            let after = rest[open.upperBound...]
+            guard let close = after.range(of: delim) else {
+                out += "\"" + after          // unterminated: keep the text
+                return out
+            }
+            let value = after[..<close.lowerBound]
+                .replacingOccurrences(of: "\\", with: "\\\\")
+                .replacingOccurrences(of: "\"", with: "\\\"")
+                .replacingOccurrences(of: "\n", with: "\\n")
+                .replacingOccurrences(of: "\r", with: "\\r")
+                .replacingOccurrences(of: "\t", with: "\\t")
+            out += "\"" + value + "\""
+            rest = after[close.upperBound...]
+        }
+        return out + rest
+    }
 
     private static func tryParse(_ jsonStr: String, textBefore: String) -> ParsedToolCall? {
         guard let data  = jsonStr.data(using: .utf8),
