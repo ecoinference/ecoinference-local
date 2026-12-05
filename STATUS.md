@@ -48,6 +48,10 @@ work:
   last two fixes (distance: malformed key; sympy: no print). Chat memory cleared
   once in 14 turns (was every 2–3 tool turns). Model weakness, not fixed: it echoed
   the moon-phase JSON as its answer.
+- Retest on the iPhone: sympy now answered (x = 2, 3); moon phase answered in a
+  sentence this time. Distance found one more bug: iOS didn't convert Gemma's
+  `<|"|>…<|"|>` string markers (Android did) and passed `|>distance<|` to the tool —
+  fixed (`AgentLoop.convertNativeStrings`), distance retest pending.
 
 ### 2026-12-05 — Python tool testing on the iPhone; stuck chat when model memory fills
 
