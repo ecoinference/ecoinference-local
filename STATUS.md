@@ -32,6 +32,11 @@ work:
 
 ## Mobile (iOS + Android)
 
+### 2026-12-06 — Mobile apps 1.1.0
+- iOS 1.1.0 (build 2) and Android 1.1.0 (versionCode 2), the first version bump since 1.0;
+  desktop stays 0.2.0. `feat/tier-resolver` goes to `main` by pull request; tag
+  `mobile-v1.1.0` after the merge.
+
 ### 2026-12-06 — Lowercase questions went to the cloud (router, both platforms)
 - **Seen on the Xiaomi:** "what is the smallest planet" and "what is the capital of france?"
   routed to cloud on the sensitive-domain rule; "What is the smallest planet" (capital W,

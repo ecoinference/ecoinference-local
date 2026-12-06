@@ -22,8 +22,8 @@ android {
         applicationId = "ai.ecoinference.eiapp"
         minSdk        = 30        // .litertlm models require API 30+ (LiteRtLm native lib load fails below this)
         targetSdk     = 35
-        versionCode   = 1
-        versionName   = "1.0.0"
+        versionCode   = 2
+        versionName   = "1.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
