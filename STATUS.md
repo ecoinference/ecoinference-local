@@ -37,6 +37,10 @@ work:
   mean 18.0 / std 12.3153, pandas sum of squares 55, `print(1/0)` → ZeroDivisionError, France.
 - E2B called `run_python` itself every time, so the auto-run of python blocks never fired on
   the iPhone; that path is verified on the Xiaomi only.
+- **Router corpus on the iPhone** (`AIiOSDeviceTests`, with the recency-cue gate): 54 cases,
+  0 labeled regressions, known misses converted 11/15 (tuning split 8/11); embed latency min
+  15.8 / median 18.6 / max 221.0 ms. Same as the Xiaomi (11/15); the earlier iPhone 13/15 was
+  before the gate. Closes the iPhone re-run owed since the gate landed.
 
 ### 2026-12-05 — Python tool on the Xiaomi with E2B (both platforms changed)
 - **Fixed in the app:**
