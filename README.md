@@ -10,18 +10,15 @@ and water that comes with one.
 
 ---
 
-## 🍴 Fork it — pull requests are not accepted
+## 🍴 Fork it — or send a pull request
 
-**Please fork this.** It's the intended way to use the project, and you need no permission.
+**Please fork this.** You need no permission.
 
-**Pull requests will not be reviewed or merged.** They're closed automatically with a pointer
-back to [FORKING.md](FORKING.md). That isn't hostility, and it isn't a judgement on your code
-— it's one person being straight about capacity. Reviewing patches properly means reading the
-change, testing it on real hardware, checking cross-platform parity, and owning the
-maintenance forever. I can't do that well, and leaving PRs open to go stale would be worse
-than saying so upfront.
+**Pull requests are now welcome.** Earlier they were closed automatically, because there was
+nobody available to review them. There is now: open PRs are read a couple of times a week.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for what makes one easy to review and merge.
 
-**Which is good news for you.** Your fork is yours the moment you make it:
+**Forking is still the fastest route,** and your fork is yours the moment you make it:
 
 - No CLA to sign
 - No maintainer to convince, and no review queue to wait in
@@ -34,7 +31,7 @@ Everything hardcoded to *this* deployment that you'll need to point at your own 
 config, model storage, bundle identifiers, per-platform setup traps. It's a short list, and
 it's the whole list.
 
-**Issues are off as well.** The one exception is **security reports**, which are genuinely
+**Issues are still off.** The one exception is **security reports**, which are genuinely
 welcome — please send those privately via [SECURITY.md](SECURITY.md) rather than in public.
 
 If you build something with this, I'd honestly like to hear about it: **info@ecoinference.ai**.

@@ -24,8 +24,8 @@ Elsewhere in the repo:
   status board.
 - [../FUTURE_ENHANCEMENTS.md](../FUTURE_ENHANCEMENTS.md) — open items, parity gaps, deferred
   work, and known limitations that are not bugs.
-- [../FORKING.md](../FORKING.md) — how to point this at your own infrastructure. The project
-  takes no pull requests; forking is the intended path.
+- [../FORKING.md](../FORKING.md) — how to point this at your own infrastructure.
+  [../CONTRIBUTING.md](../CONTRIBUTING.md) covers pull requests, which are welcome.
 
 ## What's deliberately not here
 
