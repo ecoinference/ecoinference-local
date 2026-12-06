@@ -41,6 +41,12 @@ work:
   0 labeled regressions, known misses converted 11/15 (tuning split 8/11); embed latency min
   15.8 / median 18.6 / max 221.0 ms. Same as the Xiaomi (11/15); the earlier iPhone 13/15 was
   before the gate. Closes the iPhone re-run owed since the gate landed.
+- **15 chat prompts via deep link (E2B):** all correct, all routed local, each with the right
+  tool (or none for the capitals): sunset 16:36, battery, flashlight, bar chart, mean/median,
+  line fit (2.04x − 0.05, R² 0.998), factorial, Paris–Berlin 877 km, QR code, moon phase,
+  sympy roots 2 and 3, SMS and map replying directly. Chat memory cleared once (turn 11,
+  ~3,036 of 4,096 tokens) and the next answers were fine. Formatting still raw in places
+  ("median is 7.0000", "877.463 kilometers").
 
 ### 2026-12-05 — Python tool on the Xiaomi with E2B (both platforms changed)
 - **Fixed in the app:**
