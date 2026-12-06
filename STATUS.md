@@ -32,6 +32,23 @@ work:
 
 ## Mobile (iOS + Android)
 
+### 2026-12-06 — Energy per question, iPhone 15 Pro (E2B)
+- **Result:** 13 everyday questions (11 with a tool, the 15-prompt chat set minus SMS and map)
+  used **12.1 mWh (43.5 J) per question above idle**, about 4.5 W over ~10 s of answering;
+  19.7 mWh per question including the idle phone at full screen brightness (~1.97 W idle;
+  0.8 W with the screen dimmed). A 2,812 mAh battery (~10.8 Wh) covers ~900 such questions.
+  Google's published median Gemini text prompt (May 2025) is 0.24 Wh comprehensive, 0.10 Wh
+  accelerators only: local is ~1/20 and ~1/8 of those. Added to the Kiraa one-pager.
+- **Method:** `idevicediagnostics -u <udid> ioregentry AppleSmartBattery` over USB →
+  `PowerTelemetryData`. Use `AccumulatedSystemLoad` (mW summed once a second, so Δ/3600 = mWh;
+  `SystemLoadAccumulatorCount` counts seconds). It is the phone's own consumption, unaffected
+  by charging. Do **not** use `AccumulatedSystemEnergyConsumed` (µWh, power *in* from the
+  cable): the Mac's USB port can't cover the 9–12 W answer peaks, the battery makes up the
+  gap and recharges afterwards, so that counter reads ~2× too high after a run. Values
+  refresh every 20 s, so measure a batch with ~60 s idle before and after and keep screen
+  brightness fixed. The app-log polling during the run (devicectl copy every 6 s) is
+  included in the figure.
+
 ### 2026-12-06 — Python tool on the iPhone 15 Pro with E2B (build 6812742)
 - 7 of 7 correct: bar chart (via matplotlib), 20! = 2432902008176640000, sin(x) plot, numpy
   mean 18.0 / std 12.3153, pandas sum of squares 55, `print(1/0)` → ZeroDivisionError, France.
