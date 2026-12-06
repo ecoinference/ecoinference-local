@@ -8,7 +8,15 @@ Not legal advice. Research done 2026-07-30 through 2026-08-04; the decision chan
 
 ---
 
-## The decision: MIT, no pull requests
+> **Update 2026-12-06: pull requests are now accepted.** The no-PR decision below was about
+> capacity, and there is now someone to review them a couple of times a week. The auto-close
+> workflow was removed and `CONTRIBUTING.md` rewritten. Contributions come in under MIT
+> (inbound = outbound, stated in `CONTRIBUTING.md`). **The cost:** merged outside patches
+> carry their authors' copyright, so the "relicense at will, no CLA needed" property described
+> below no longer holds for code that includes them. MIT-to-MIT needs nothing; a future change
+> to a different license would need those contributors' agreement or a CLA from now on.
+
+## The decision: MIT, no pull requests (2026-08-20)
 
 **Goal: maximize the chance someone actually uses and forks this.** Not to capture value from
 forks, not to build a contributor community, not to retain leverage. That single goal settles

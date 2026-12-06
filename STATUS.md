@@ -30,12 +30,25 @@ work:
 
 ---
 
+## Repository
+
+### 2026-12-06 — Pull requests accepted again
+- The repo now takes pull requests; the maintainer reviews open PRs a couple of times a week.
+  PRs were switched on in the GitHub settings (only rebase merging is allowed; auto-merge
+  off), the `close-pull-requests.yml` workflow was deleted, and README, CONTRIBUTING, FORKING,
+  docs/README and docs/LICENSING_RATIONALE were updated. Issues stay off.
+- Contributions come in under MIT (inbound = outbound, stated in CONTRIBUTING). Outside
+  patches keep their authors' copyright, so relicensing away from MIT would now need their
+  agreement or a CLA — see docs/LICENSING_RATIONALE.md.
+- Not changed here: the ecoinference.ai homepage still describes the repo as fork-only.
+
+---
+
 ## Mobile (iOS + Android)
 
 ### 2026-12-06 — Mobile apps 1.1.0
 - iOS 1.1.0 (build 2) and Android 1.1.0 (versionCode 2), the first version bump since 1.0;
-  desktop stays 0.2.0. `feat/tier-resolver` goes to `main` by pull request; tag
-  `mobile-v1.1.0` after the merge.
+  desktop stays 0.2.0. Merged to `main` via PR #1 (rebase) on 2026-12-06.
 
 ### 2026-12-06 — Lowercase questions went to the cloud (router, both platforms)
 - **Seen on the Xiaomi:** "what is the smallest planet" and "what is the capital of france?"

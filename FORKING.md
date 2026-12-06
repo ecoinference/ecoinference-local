@@ -2,10 +2,9 @@
 
 **Please do.** That's what it's here for.
 
-This project doesn't accept pull requests — see [Why no PRs](#why-no-pull-requests) below. It
-is maintained by one person who would rather the code be useful to you than spend evenings
-reviewing patches. The MIT license means you owe nothing: fork it, strip it, rebrand it,
-ship it commercially, never mention this project again. All fine.
+Pull requests are welcome too — see [CONTRIBUTING.md](CONTRIBUTING.md) — but you never need
+one. The MIT license means you owe nothing: fork it, strip it, rebrand it, ship it
+commercially, never mention this project again. All fine.
 
 What follows is the practical part — everything hardcoded to *this* deployment that you'll
 need to point at your own. It's a short list, and it's the whole list.
@@ -142,19 +141,13 @@ MIT covers the code you're forking. It does not cover what the app downloads and
 
 ---
 
-## Why no pull requests
+## Forking or a pull request
 
-Not hostility, just honesty about capacity. Reviewing patches well takes real time — reading
-the change, testing it on hardware, checking cross-platform parity, thinking about the
-maintenance burden it creates. Doing that badly is worse than not doing it: it leaves
-contributors waiting and ships code nobody has genuinely vetted.
+Both work. Until December 2026 pull requests were closed automatically, because nobody was
+available to review them. Now they are read a couple of times a week — see
+[CONTRIBUTING.md](CONTRIBUTING.md). Issues are still turned off.
 
-So this repository is published as a **finished artefact you can take**, rather than a project
-you can join. Issues are turned off, and a workflow closes pull requests automatically with a
-pointer back here — that's a courtesy, not a brush-off. GitHub has no switch to disable PRs on
-a public repo, and leaving them open to rot would be worse than saying so.
-
-**What this means for you, practically:** your fork is yours immediately. No CLA to sign, no
+**Forking is still the faster route:** your fork is yours immediately. No CLA to sign, no
 maintainer to convince, no waiting on review, no risk your work is rejected after you've done
 it. If you want to take this somewhere, you don't need permission and you don't need me.
 
@@ -163,7 +156,7 @@ If you build something with it, I'd genuinely enjoy hearing about it — **info@
 
 **Security issues are the exception.** Please report those privately rather than publicly —
 see [SECURITY.md](SECURITY.md). This app executes model-generated Python with network access,
-so that's worth taking seriously even in a fork-only project.
+so it's worth taking seriously, in this repo and in forks.
 
 ## If you're picking up where this left off
 
