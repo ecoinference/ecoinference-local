@@ -13,7 +13,7 @@ may have landed from another machine. After finishing meaningful work, update th
 section below, commit, and push, so the next session (on any machine) starts from an accurate
 picture. Keep entries short and factual — this is a status board, not a design doc.
 
-Last updated: 2026-12-05, from the macOS/mobile machine.
+Last updated: 2026-12-06, from the macOS/mobile machine.
 
 **Companion docs.** This file is *what happened and when*. Two others cover *why things are
 the way they are* — read them before touching inference, tool calling, theming or device
@@ -31,6 +31,12 @@ work:
 ---
 
 ## Mobile (iOS + Android)
+
+### 2026-12-06 — Python tool on the iPhone 15 Pro with E2B (build 6812742)
+- 7 of 7 correct: bar chart (via matplotlib), 20! = 2432902008176640000, sin(x) plot, numpy
+  mean 18.0 / std 12.3153, pandas sum of squares 55, `print(1/0)` → ZeroDivisionError, France.
+- E2B called `run_python` itself every time, so the auto-run of python blocks never fired on
+  the iPhone; that path is verified on the Xiaomi only.
 
 ### 2026-12-05 — Python tool on the Xiaomi with E2B (both platforms changed)
 - **Fixed in the app:**
