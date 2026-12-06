@@ -32,6 +32,19 @@ work:
 
 ## Mobile (iOS + Android)
 
+### 2026-12-06 — Gemini cloud: overloaded and slow (both platforms changed)
+- **Seen on the iPhone:** "retry with cloud" showed `Gemini API error 503: The model is
+  overloaded`, then (next try) timed out: iOS used the 15 s router timeout even for a cloud
+  answer the user asked for, and non-streaming `gemini-flash-latest` sends nothing until its
+  whole answer is ready. The Mac reached the API in 90 ms, and a bad key would fail at once
+  with 400/403, so neither the network nor the key was the cause.
+- **Fix:** `GeminiService.chat` retries once after 1.5 s on 429/500/503, then tries
+  `gemini-flash-lite-latest`. A user-requested cloud answer waits 60 s (Android already did)
+  and on timeout moves to the lighter model; router-chosen turns keep 15 s and fall back
+  on-device. Every attempt is now in the app log (model, seconds, or the HTTP error).
+- **Verified:** after the fix the iPhone's cloud retry came back (slowly) from
+  `gemini-flash-latest`. Not yet seen: an actual 503 retry or a switch to the lite model.
+
 ### 2026-12-06 — Energy per question, iPhone 15 Pro (E2B)
 - **Result:** 13 everyday questions (11 with a tool, the 15-prompt chat set minus SMS and map)
   used **12.1 mWh (43.5 J) per question above idle**, about 4.5 W over ~10 s of answering;

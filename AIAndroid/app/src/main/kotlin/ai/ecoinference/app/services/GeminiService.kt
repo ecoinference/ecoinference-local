@@ -14,7 +14,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import java.util.Base64
 import java.util.concurrent.TimeUnit
 
-class GeminiServiceException(message: String) : Exception(message)
+class GeminiServiceException(message: String, val status: Int = 0) : Exception(message)
 
 /**
  * Calls Google's Gemini API — the cloud tier of the LLM router.
@@ -26,6 +26,20 @@ object GeminiService {
 
     /** "latest" alias so we don't need to track Google's dot-version bumps. */
     const val DEFAULT_MODEL = "gemini-flash-latest"
+
+    /** Lighter model tried when the default is overloaded (HTTP 503 "The model is
+     *  overloaded", seen from the iPhone on 2026-12-06). Mirrors iOS fallbackModel. */
+    const val FALLBACK_MODEL = "gemini-flash-lite-latest"
+
+    private const val TAG = "GeminiService"
+
+    /** Busy or overloaded answers that are worth one more try: 429, 500, 503. */
+    fun isRetryable(status: Int): Boolean = status == 429 || status == 500 || status == 503
+
+    /** The calls to make, in order, with the wait (ms) before each: the model, the
+     *  same model again after 1.5 s, then the lighter model. Mirrors iOS attemptPlan. */
+    fun attemptPlan(model: String): List<Pair<String, Long>> =
+        listOf(model to 0L, model to 1500L) + if (model != FALLBACK_MODEL) listOf(FALLBACK_MODEL to 0L) else emptyList()
 
     private val client = OkHttpClient.Builder()
         .connectTimeout(60, TimeUnit.SECONDS)
@@ -53,7 +67,10 @@ object GeminiService {
         else -> "error"
     }
 
-    /** Non-streaming chat completion against Gemini. */
+    /** Non-streaming chat completion against Gemini. When Google answers busy
+     *  (429, 500, 503) the call is retried once, then sent to the lighter model;
+     *  with [lighterOnTimeout], a timeout also moves on to the lighter model.
+     *  Any other error is thrown at once. */
     suspend fun chat(
         messages: List<InferenceMessage>,
         systemPrompt: String? = null,
@@ -62,6 +79,43 @@ object GeminiService {
         maxTokens: Int = 2048,
         temperature: Float = 0.8f,
         timeoutSeconds: Long = 60,
+        lighterOnTimeout: Boolean = false,
+    ): String {
+        var lastError: Exception? = null
+        var skipToLighter = false
+        for ((attemptModel, delayMs) in attemptPlan(model)) {
+            if (skipToLighter && attemptModel == model) continue
+            if (delayMs > 0) kotlinx.coroutines.delay(delayMs)
+            val started = System.nanoTime()
+            try {
+                val text = chatOnce(messages, systemPrompt, apiKey, attemptModel, maxTokens, temperature, timeoutSeconds)
+                android.util.Log.i(TAG, "$attemptModel answered in %.1f s, ${text.length} chars".format((System.nanoTime() - started) / 1e9) +
+                    if (attemptModel != model) " (after $model was busy)" else "")
+                return text
+            } catch (e: GeminiServiceException) {
+                if (!isRetryable(e.status)) throw e
+                android.util.Log.w(TAG, "$attemptModel HTTP ${e.status} — ${e.message?.take(200)}")
+                lastError = e
+            } catch (e: java.io.InterruptedIOException) {
+                // A slow, busy model sends nothing until its whole answer is ready
+                // (iPhone, 2026-12-06): go straight to the lighter one. Mirrors iOS.
+                if (!lighterOnTimeout || attemptModel == FALLBACK_MODEL) throw e
+                android.util.Log.w(TAG, "$attemptModel timed out after $timeoutSeconds s — trying $FALLBACK_MODEL")
+                lastError = e
+                skipToLighter = true
+            }
+        }
+        throw lastError ?: GeminiServiceException("Gemini returned an empty response.")
+    }
+
+    private suspend fun chatOnce(
+        messages: List<InferenceMessage>,
+        systemPrompt: String?,
+        apiKey: String,
+        model: String,
+        maxTokens: Int,
+        temperature: Float,
+        timeoutSeconds: Long,
     ): String = withContext(Dispatchers.IO) {
         if (apiKey.isBlank()) {
             throw GeminiServiceException("No Gemini API key set. Add one in Settings → Cloud AI.")
@@ -90,7 +144,7 @@ object GeminiService {
         callClient.newCall(request).execute().use { response ->
             val responseBody = response.body?.string().orEmpty()
             if (!response.isSuccessful) {
-                throw GeminiServiceException("Gemini API error ${response.code}: $responseBody")
+                throw GeminiServiceException("Gemini API error ${response.code}: $responseBody", response.code)
             }
             val parsed: GeminiResponse = try {
                 json.decodeFromString(responseBody)
