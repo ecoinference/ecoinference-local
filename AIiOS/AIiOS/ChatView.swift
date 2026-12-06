@@ -878,7 +878,10 @@ struct ChatView: View {
                 let response = try await GeminiService.shared.chat(
                     messages:       cloudMessages,
                     systemPrompt:   systemPrompt,
-                    timeoutSeconds: GeminiService.routedTimeoutSeconds
+                    // A router-chosen turn waits briefly, then answers on-device; a
+                    // cloud answer the user asked for waits up to a minute.
+                    timeoutSeconds: fallbackToLocal ? GeminiService.routedTimeoutSeconds : 60,
+                    lighterOnTimeout: !fallbackToLocal
                 )
                 chatLog.info("  cloud chat() chars=\(response.count)")
                 guard !Task.isCancelled else { return }

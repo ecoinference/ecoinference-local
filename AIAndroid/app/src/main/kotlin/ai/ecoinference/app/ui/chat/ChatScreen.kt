@@ -514,6 +514,7 @@ fun ChatScreen(appState: AppState, modifier: Modifier = Modifier) {
                     messages     = cloudMessages,
                     systemPrompt = systemPrompt,
                     apiKey       = apiKey,
+                    lighterOnTimeout = true,
                 )
                 messages = messages.dropLast(1) +
                     ChatMessage(role = "assistant", text = response,
