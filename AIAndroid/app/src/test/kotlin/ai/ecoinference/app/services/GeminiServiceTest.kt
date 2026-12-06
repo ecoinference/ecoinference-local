@@ -16,9 +16,9 @@ class GeminiServiceTest {
         assertFalse(GeminiService.isRetryable(0))
     }
 
-    @Test fun planRetriesThenTriesTheLighterModel() {
+    @Test fun planRetriesThenTriesTheOtherModel() {
         assertEquals(
-            listOf("gemini-flash-latest" to 0L, "gemini-flash-latest" to 1500L, "gemini-flash-lite-latest" to 0L),
+            listOf("gemini-flash-lite-latest" to 0L, "gemini-flash-lite-latest" to 1500L, "gemini-flash-latest" to 0L),
             GeminiService.attemptPlan(GeminiService.DEFAULT_MODEL),
         )
         assertEquals(2, GeminiService.attemptPlan(GeminiService.FALLBACK_MODEL).size)

@@ -42,8 +42,12 @@ work:
   `gemini-flash-lite-latest`. A user-requested cloud answer waits 60 s (Android already did)
   and on timeout moves to the lighter model; router-chosen turns keep 15 s and fall back
   on-device. Every attempt is now in the app log (model, seconds, or the HTTP error).
-- **Verified:** after the fix the iPhone's cloud retry came back (slowly) from
-  `gemini-flash-latest`. Not yet seen: an actual 503 retry or a switch to the lite model.
+- **Then made `gemini-flash-lite-latest` the default cloud model** (both platforms);
+  `gemini-flash-latest` is now the backup, tried only when lite answers busy. Timeouts just
+  fail (user-requested cloud waits 60 s; router-chosen 15 s, then on-device).
+- **Verified on the iPhone:** cloud retry answered by lite in 0.5 s and 1.6 s (54 and 1,140
+  chars); `gemini-flash-latest` had needed tens of seconds. Not yet seen: a busy answer
+  retried or a switch to the backup model.
 
 ### 2026-12-06 — Energy per question, iPhone 15 Pro (E2B)
 - **Result:** 13 everyday questions (11 with a tool, the 15-prompt chat set minus SMS and map)

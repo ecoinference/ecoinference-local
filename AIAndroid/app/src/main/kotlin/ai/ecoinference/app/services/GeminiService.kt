@@ -24,12 +24,13 @@ class GeminiServiceException(message: String, val status: Int = 0) : Exception(m
  */
 object GeminiService {
 
-    /** "latest" alias so we don't need to track Google's dot-version bumps. */
-    const val DEFAULT_MODEL = "gemini-flash-latest"
+    /** "latest" alias so we don't need to track Google's dot-version bumps. Lite is
+     *  the default: gemini-flash-latest was overloaded (HTTP 503) and then slow
+     *  enough to time out from the iPhone on 2026-12-06. Mirrors iOS defaultModel. */
+    const val DEFAULT_MODEL = "gemini-flash-lite-latest"
 
-    /** Lighter model tried when the default is overloaded (HTTP 503 "The model is
-     *  overloaded", seen from the iPhone on 2026-12-06). Mirrors iOS fallbackModel. */
-    const val FALLBACK_MODEL = "gemini-flash-lite-latest"
+    /** The other model, tried when the default answers busy. Mirrors iOS fallbackModel. */
+    const val FALLBACK_MODEL = "gemini-flash-latest"
 
     private const val TAG = "GeminiService"
 
@@ -37,7 +38,7 @@ object GeminiService {
     fun isRetryable(status: Int): Boolean = status == 429 || status == 500 || status == 503
 
     /** The calls to make, in order, with the wait (ms) before each: the model, the
-     *  same model again after 1.5 s, then the lighter model. Mirrors iOS attemptPlan. */
+     *  same model again after 1.5 s, then the other model. Mirrors iOS attemptPlan. */
     fun attemptPlan(model: String): List<Pair<String, Long>> =
         listOf(model to 0L, model to 1500L) + if (model != FALLBACK_MODEL) listOf(FALLBACK_MODEL to 0L) else emptyList()
 
@@ -68,9 +69,8 @@ object GeminiService {
     }
 
     /** Non-streaming chat completion against Gemini. When Google answers busy
-     *  (429, 500, 503) the call is retried once, then sent to the lighter model;
-     *  with [lighterOnTimeout], a timeout also moves on to the lighter model.
-     *  Any other error is thrown at once. */
+     *  (429, 500, 503) the call is retried once, then sent to the other model;
+     *  any other error, a timeout included, is thrown at once. */
     suspend fun chat(
         messages: List<InferenceMessage>,
         systemPrompt: String? = null,
@@ -79,12 +79,9 @@ object GeminiService {
         maxTokens: Int = 2048,
         temperature: Float = 0.8f,
         timeoutSeconds: Long = 60,
-        lighterOnTimeout: Boolean = false,
     ): String {
         var lastError: Exception? = null
-        var skipToLighter = false
         for ((attemptModel, delayMs) in attemptPlan(model)) {
-            if (skipToLighter && attemptModel == model) continue
             if (delayMs > 0) kotlinx.coroutines.delay(delayMs)
             val started = System.nanoTime()
             try {
@@ -96,13 +93,6 @@ object GeminiService {
                 if (!isRetryable(e.status)) throw e
                 android.util.Log.w(TAG, "$attemptModel HTTP ${e.status} — ${e.message?.take(200)}")
                 lastError = e
-            } catch (e: java.io.InterruptedIOException) {
-                // A slow, busy model sends nothing until its whole answer is ready
-                // (iPhone, 2026-12-06): go straight to the lighter one. Mirrors iOS.
-                if (!lighterOnTimeout || attemptModel == FALLBACK_MODEL) throw e
-                android.util.Log.w(TAG, "$attemptModel timed out after $timeoutSeconds s — trying $FALLBACK_MODEL")
-                lastError = e
-                skipToLighter = true
             }
         }
         throw lastError ?: GeminiServiceException("Gemini returned an empty response.")
