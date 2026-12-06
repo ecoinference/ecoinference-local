@@ -9,18 +9,19 @@ final class GeminiService {
     static let shared = GeminiService()
     private init() {}
 
-    /// "latest" alias so we don't need to track Google's dot-version bumps.
-    static let defaultModel = "gemini-flash-latest"
+    /// "latest" alias so we don't need to track Google's dot-version bumps. Lite
+    /// is the default: `gemini-flash-latest` was overloaded (HTTP 503) and then
+    /// slow enough to time out from the iPhone on 2026-12-06.
+    static let defaultModel = "gemini-flash-lite-latest"
 
-    /// Lighter model tried when the default is overloaded (HTTP 503 "The model is
-    /// overloaded", seen from the iPhone on 2026-12-06). Mirrors Android FALLBACK_MODEL.
-    static let fallbackModel = "gemini-flash-lite-latest"
+    /// The other model, tried when the default answers busy. Mirrors Android FALLBACK_MODEL.
+    static let fallbackModel = "gemini-flash-latest"
 
     /// Busy or overloaded answers that are worth one more try: 429, 500, 503.
     static func isRetryable(_ status: Int) -> Bool { [429, 500, 503].contains(status) }
 
     /// The calls to make, in order, and the wait before each: the model, the same
-    /// model again after 1.5 s, then the lighter model. Mirrors Android attemptPlan.
+    /// model again after 1.5 s, then the other model. Mirrors Android attemptPlan.
     static func attemptPlan(for model: String) -> [(model: String, delay: TimeInterval)] {
         var plan: [(model: String, delay: TimeInterval)] = [(model, 0), (model, 1.5)]
         if model != fallbackModel { plan.append((fallbackModel, 0)) }
@@ -77,22 +78,18 @@ final class GeminiService {
     }
 
     /// Non-streaming chat completion against Gemini. When Google answers busy
-    /// (429, 500, 503) the call is retried once, then sent to the lighter model;
-    /// with `lighterOnTimeout`, a timeout also moves on to the lighter model.
-    /// Any other error is thrown at once.
+    /// (429, 500, 503) the call is retried once, then sent to the other model;
+    /// any other error, a timeout included, is thrown at once.
     func chat(
         messages:     [InferenceMessage],
         systemPrompt: String? = nil,
         model:        String = GeminiService.defaultModel,
         maxTokens:    Int    = 2048,
         temperature:  Float  = 0.8,
-        timeoutSeconds: TimeInterval = 60,
-        lighterOnTimeout: Bool = false
+        timeoutSeconds: TimeInterval = 60
     ) async throws -> String {
         var lastError: Error = GeminiServiceError.emptyResponse
-        var skipToLighter = false
         for attempt in Self.attemptPlan(for: model) {
-            if skipToLighter && attempt.model == model { continue }
             if attempt.delay > 0 {
                 try await Task.sleep(nanoseconds: UInt64(attempt.delay * 1_000_000_000))
             }
@@ -107,12 +104,6 @@ final class GeminiService {
             } catch GeminiServiceError.httpError(let code, let body) where Self.isRetryable(code) {
                 dlog("Gemini: \(attempt.model) HTTP \(code) — \(body.prefix(160).replacingOccurrences(of: "\n", with: " "))")
                 lastError = GeminiServiceError.httpError(code, body)
-            } catch let e as URLError where e.code == .timedOut && lighterOnTimeout && attempt.model != Self.fallbackModel {
-                // A slow, busy model sends nothing until its whole answer is ready
-                // (iPhone, 2026-12-06): go straight to the lighter one.
-                dlog("Gemini: \(attempt.model) timed out after \(Int(timeoutSeconds)) s — trying \(Self.fallbackModel)")
-                lastError = e
-                skipToLighter = true
             } catch {
                 dlog("Gemini: \(attempt.model) failed — \(error.localizedDescription.prefix(200))")
                 throw error

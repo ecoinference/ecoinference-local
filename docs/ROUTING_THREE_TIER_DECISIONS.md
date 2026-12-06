@@ -160,7 +160,7 @@ design already needs (§5), so the two should be one OpenAI-compatible client co
 not two implementations. Open detail: whether grounding (1A) applies only when Gemini is the
 selected cloud provider, since other providers have no equivalent field.
 
-**Context.** Local's cloud tier is Gemini (`gemini-flash-latest`). Neither `GeminiService.swift`
+**Context.** Local's cloud tier is Gemini (`gemini-flash-lite-latest` since 2026-12-06; `gemini-flash-latest` before). Neither `GeminiService.swift`
 nor `GeminiService.kt` sends a search or grounding tool, so the `current_events` rule sends
 recency questions to a model that doesn't know the answer either.
 
