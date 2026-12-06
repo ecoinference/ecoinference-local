@@ -94,7 +94,7 @@ object NeedleEmbedder {
         return try {
             executor.submit<Map<String, FactValue>?> {
                 val c = config ?: return@submit null
-                val vec = embedOnExecutor(ExemplarScorer.normalize(prompt)) ?: return@submit null
+                val vec = embedOnExecutor(ExemplarScorer.normalizePrompt(prompt)) ?: return@submit null
                 ExemplarScorer.semanticFacts(vec, mean, exemplars, c.thresholds)
             }.get()
         } catch (t: Throwable) {
@@ -111,7 +111,7 @@ object NeedleEmbedder {
         return try {
             executor.submit<Map<String, Double>?> {
                 val c = config ?: return@submit null
-                val vec = embedOnExecutor(ExemplarScorer.normalize(prompt)) ?: return@submit null
+                val vec = embedOnExecutor(ExemplarScorer.normalizePrompt(prompt)) ?: return@submit null
                 ExemplarScorer.maxScores(vec, mean, exemplars, c.thresholds.keys)
             }.get()
         } catch (t: Throwable) {

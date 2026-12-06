@@ -15,6 +15,13 @@ final class ExemplarScorerTests: XCTestCase {
         XCTAssertEqual(ExemplarScorer.normalize("a\u{00A0}b"), "a b")
     }
 
+    func testPromptsAreCapitalizedForScoring() {
+        XCTAssertEqual(ExemplarScorer.normalizePrompt("  what is  the smallest planet "), "What is the smallest planet")
+        XCTAssertEqual(ExemplarScorer.normalizePrompt("What is it?"), "What is it?")
+        XCTAssertEqual(ExemplarScorer.normalizePrompt("   "), "")
+        XCTAssertEqual(ExemplarScorer.normalizePrompt("3 apples"), "3 apples")
+    }
+
     func testCosine_identicalIsOne_orthogonalIsZero() {
         let v: [Float] = [3, 4]
         XCTAssertEqual(ExemplarScorer.cosine(v, v), 1.0, accuracy: 1e-9)

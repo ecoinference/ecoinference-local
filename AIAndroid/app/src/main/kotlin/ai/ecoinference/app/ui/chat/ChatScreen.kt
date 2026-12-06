@@ -240,6 +240,8 @@ fun ChatScreen(appState: AppState, modifier: Modifier = Modifier) {
             hasImage            = imageBytes != null,
             localSupportsImage  = imageInputEnabled,
         )
+        // Mirrors iOS ChatView "send() router tier=… reason=…".
+        android.util.Log.i("Router", "send() tier=${decision.tier} reason=${decision.reason} text=${text.take(80)}")
 
         messages = messages + ChatMessage(role = "user", text = text, imageBytes = imageBytes)
         messages = messages + ChatMessage(role = "assistant", text = "", isStreaming = true,

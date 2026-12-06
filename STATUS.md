@@ -32,6 +32,20 @@ work:
 
 ## Mobile (iOS + Android)
 
+### 2026-12-06 — Lowercase questions went to the cloud (router, both platforms)
+- **Seen on the Xiaomi:** "what is the smallest planet" and "what is the capital of france?"
+  routed to cloud on the sensitive-domain rule; "What is the smallest planet" (capital W,
+  with or without "?") stayed local. All 42 exemplars start lowercase, so a lowercase prompt
+  scored higher in every category; the thresholds were tuned on a corpus that is 52/54
+  capitalised. Android now logs each routing decision (`Router` tag), as iOS did.
+- **Fix:** `ExemplarScorer.normalizePrompt` (both platforms) capitalises the first letter of
+  the prompt before embedding; exemplars keep `normalize` alone. The model still sees the
+  text as typed. Corpus gained `lc-01` and `lc-02` (lowercase, must stay local); unit tests
+  added.
+- **On-device corpus, both phones:** 56 cases, 0 labeled regressions, known misses 11/15
+  (unchanged); lc-01/lc-02 sensitive scores 0.054–0.058 and 0.149 (threshold 0.25).
+  Embed median 8 ms Xiaomi, 18.2 ms iPhone.
+
 ### 2026-12-06 — Gemini cloud: overloaded and slow (both platforms changed)
 - **Seen on the iPhone:** "retry with cloud" showed `Gemini API error 503: The model is
   overloaded`, then (next try) timed out: iOS used the 15 s router timeout even for a cloud

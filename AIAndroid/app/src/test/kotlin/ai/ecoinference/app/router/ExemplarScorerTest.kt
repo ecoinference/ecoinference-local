@@ -21,6 +21,13 @@ class ExemplarScorerTest {
         assertEquals("a b", ExemplarScorer.normalize("a\u00A0b"))
     }
 
+    @Test fun promptsAreCapitalizedForScoring() {
+        assertEquals("What is the smallest planet", ExemplarScorer.normalizePrompt("  what is  the smallest planet "))
+        assertEquals("What is it?", ExemplarScorer.normalizePrompt("What is it?"))
+        assertEquals("", ExemplarScorer.normalizePrompt("   "))
+        assertEquals("3 apples", ExemplarScorer.normalizePrompt("3 apples"))
+    }
+
     @Test
     fun `cosine of identical vectors is 1, orthogonal is 0`() {
         val v = floatArrayOf(3f, 4f)

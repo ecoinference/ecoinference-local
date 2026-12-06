@@ -25,6 +25,17 @@ object ExemplarScorer {
     fun normalize(text: String): String =
         text.split(whitespaceRun).filter { it.isNotEmpty() }.joinToString(" ")
 
+    /**
+     * A prompt as the router scores it: whitespace normalized and the first letter
+     * capitalized. The exemplars all start lowercase, so a lowercase question scored
+     * higher in every category: "what is the smallest planet" crossed the
+     * sensitive-domain threshold and went to the cloud, while "What is the smallest
+     * planet" stayed local (Xiaomi, 2026-12-06). The thresholds were tuned on a corpus
+     * that is 52/54 capitalized. Exemplars keep [normalize] alone. Mirrors iOS.
+     */
+    fun normalizePrompt(text: String): String =
+        normalize(text).replaceFirstChar { it.uppercaseChar() }
+
     fun center(v: FloatArray, mean: FloatArray): FloatArray {
         require(v.size == mean.size) { "vector dim ${v.size} != mean dim ${mean.size}" }
         return FloatArray(v.size) { v[it] - mean[it] }

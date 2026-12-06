@@ -77,7 +77,7 @@ final class NeedleEmbedder {
         guard ready else { return nil }
         return queue.sync {
             guard let config else { return nil }
-            guard let vec = embedOnQueue(ExemplarScorer.normalize(prompt)) else { return nil }
+            guard let vec = embedOnQueue(ExemplarScorer.normalizePrompt(prompt)) else { return nil }
             return ExemplarScorer.semanticFacts(
                 promptVec: vec, mean: mean, exemplars: exemplars, thresholds: config.thresholds
             )
@@ -94,7 +94,7 @@ final class NeedleEmbedder {
         guard ready else { return nil }
         return queue.sync {
             guard let config else { return nil }
-            guard let vec = embedOnQueue(ExemplarScorer.normalize(prompt)) else { return nil }
+            guard let vec = embedOnQueue(ExemplarScorer.normalizePrompt(prompt)) else { return nil }
             return ExemplarScorer.maxScores(
                 promptVec: vec, mean: mean, exemplars: exemplars,
                 categories: Array(config.thresholds.keys)

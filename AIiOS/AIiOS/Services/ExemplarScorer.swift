@@ -20,6 +20,18 @@ enum ExemplarScorer {
         text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
 
+    /// A prompt as the router scores it: whitespace normalized and the first letter
+    /// capitalized. The exemplars all start lowercase, so a lowercase question scored
+    /// higher in every category: "what is the smallest planet" crossed the
+    /// sensitive-domain threshold and went to the cloud, while "What is the smallest
+    /// planet" stayed local (Xiaomi, 2026-12-06). The thresholds were tuned on a corpus
+    /// that is 52/54 capitalized. Exemplars keep `normalize` alone. Mirrors Android.
+    static func normalizePrompt(_ text: String) -> String {
+        let t = normalize(text)
+        guard let first = t.first else { return t }
+        return first.uppercased() + t.dropFirst()
+    }
+
     static func center(_ v: [Float], mean: [Float]) -> [Float] {
         precondition(v.count == mean.count, "vector dim \(v.count) != mean dim \(mean.count)")
         return zip(v, mean).map { $0 - $1 }
