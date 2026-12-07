@@ -82,6 +82,12 @@ against published safe-messaging guidance and with someone qualified. Drafts and
 in [docs/ROUTING_THREE_TIER_DECISIONS.md](docs/ROUTING_THREE_TIER_DECISIONS.md) D9; the
 `mentionsCrisis` exemplars are not drafted yet.
 
+**TODO — website: say the repo takes pull requests and issues.** Since 2026-12-06 the repo
+accepts both (README, CONTRIBUTING), but the ecoinference.ai homepage section that announces
+the open-source release still calls it fork-only. Update that wording (in the website's own
+repo) to welcome PRs and issues, link CONTRIBUTING.md, and keep the note that security reports
+go privately via SECURITY.md.
+
 ---
 
 ## Correctness gaps
