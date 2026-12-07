@@ -22,10 +22,15 @@ expect a reply within a few days rather than a few hours.
 By opening a pull request you agree that your contribution is licensed under the project's
 [MIT license](LICENSE), the same terms the rest of the code is under.
 
-## Issues and security
+## Issues
 
-Issues are still turned off. **Security problems** are the exception: please report them
-privately rather than in public — see [SECURITY.md](SECURITY.md).
+Issues are open, and read a couple of times a week like pull requests. A useful bug report
+names the platform, the device, the model (E2B or E4B) and the exact prompt, and says what you
+expected and what happened. The app's debug log helps too; see
+[docs/DEVICE_TESTING.md](docs/DEVICE_TESTING.md) for where to find it.
+
+**Security problems are the exception:** please report them privately, not in a public issue —
+see [SECURITY.md](SECURITY.md).
 
 ## Forking
 

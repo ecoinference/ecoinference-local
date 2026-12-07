@@ -145,7 +145,7 @@ MIT covers the code you're forking. It does not cover what the app downloads and
 
 Both work. Until December 2026 pull requests were closed automatically, because nobody was
 available to review them. Now they are read a couple of times a week — see
-[CONTRIBUTING.md](CONTRIBUTING.md). Issues are still turned off.
+[CONTRIBUTING.md](CONTRIBUTING.md). Issues are open as well.
 
 **Forking is still the faster route:** your fork is yours immediately. No CLA to sign, no
 maintainer to convince, no waiting on review, no risk your work is rejected after you've done
