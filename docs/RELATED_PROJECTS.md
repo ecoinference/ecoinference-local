@@ -94,8 +94,9 @@ them.
 The three items that used to be listed here are all done as of 2026-08-21:
 
 - **The open-source release is announced** — a homepage section introduces the apps and links
-  here. It states the fork-only policy plainly and notes that MIT covers the code, not the
-  Gemma weights. Verified live.
+  here. It notes that MIT covers the code, not the Gemma weights. It first stated a fork-only
+  policy; since 2026-12-06 it says pull requests and issues are welcome and links
+  CONTRIBUTING.md and SECURITY.md. Verified live both times.
 - **™ markings are applied** — nav brand site-wide, plus the first body use of the bare word
   mark. Not on page titles, alt text, or repeat mentions, for the reasons in
   [LICENSING_RATIONALE.md](LICENSING_RATIONALE.md#trademark-strategy).

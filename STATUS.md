@@ -45,7 +45,8 @@ work:
 - Contributions come in under MIT (inbound = outbound, stated in CONTRIBUTING). Outside
   patches keep their authors' copyright, so relicensing away from MIT would now need their
   agreement or a CLA — see docs/LICENSING_RATIONALE.md.
-- Not changed here: the ecoinference.ai homepage still describes the repo as fork-only.
+- The ecoinference.ai homepage was updated to match the same day (ei-website `f462230`,
+  deployed and checked live).
 
 ---
 
