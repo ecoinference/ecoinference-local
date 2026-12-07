@@ -31,11 +31,12 @@ Everything hardcoded to *this* deployment that you'll need to point at your own 
 config, model storage, bundle identifiers, per-platform setup traps. It's a short list, and
 it's the whole list.
 
-**Issues are still off.** The one exception is **security reports**, which are genuinely
-welcome — please send those privately via [SECURITY.md](SECURITY.md) rather than in public.
+**Issues are open too.** Bug reports, device results and questions are welcome in
+[Issues](https://github.com/ecoinference/ecoinference-local/issues), and they're read on the
+same schedule as pull requests. **Security problems are the exception:** please report those
+privately via [SECURITY.md](SECURITY.md), not in a public issue.
 
 If you build something with this, I'd honestly like to hear about it: **info@ecoinference.ai**.
-That's an invitation, not a support channel.
 
 ---
 
