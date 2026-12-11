@@ -181,6 +181,7 @@ struct EcoInferenceApp: App {
     // Supported URLs:
     //   ecoinference://chat
     //   ecoinference://chat?message=<text>&send=1&system=<text>
+    //   ecoinference://chat?message=<text>&send=1&bench=tools|notools  (benchmark runs)
     //   ecoinference://models
     //   ecoinference://models/load?id=<model_id>
     //   ecoinference://settings
@@ -202,10 +203,12 @@ struct EcoInferenceApp: App {
             let prefill    = query("message")
             let autoSend   = query("send") == "1"
             let system     = query("system")
+            let bench      = query("bench").flatMap { ["tools", "notools"].contains($0) ? $0 : nil }
             appState.deepLink = .openChat(
                 prefill:      prefill,
                 autoSend:     autoSend,
-                systemPrompt: system
+                systemPrompt: system,
+                bench:        bench
             )
 
         case "models":

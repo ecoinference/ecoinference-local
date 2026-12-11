@@ -35,6 +35,7 @@ import ai.ecoinference.app.AppState
 import ai.ecoinference.app.DeepLinkAction
 import ai.ecoinference.app.inference.InferenceMessage
 import ai.ecoinference.app.inference.InferenceService
+import ai.ecoinference.app.router.RouterDecision
 import ai.ecoinference.app.router.RouterService
 import ai.ecoinference.app.router.RouterTier
 import ai.ecoinference.app.services.GeminiService
@@ -206,7 +207,7 @@ fun ChatScreen(appState: AppState, modifier: Modifier = Modifier) {
         }
     }
 
-    fun sendMessage() {
+    fun sendMessage(bench: String? = null) {
         val text = inputText.trim()
         if (text.isEmpty() && pendingImageBytes == null) return
 
@@ -234,7 +235,11 @@ fun ChatScreen(appState: AppState, modifier: Modifier = Modifier) {
         val imageBytes = pendingImageBytes
 
         // ── Router decision (before mutating messages) ─────────────────────
-        val decision = RouterService.getInstance(context).decide(
+        // A benchmark turn (tests/device, `bench=` in the deep link) always stays
+        // on the phone: it measures the local model, not the router.
+        val decision = if (bench != null)
+            RouterDecision(RouterTier.LOCAL, "Benchmark run ($bench) — kept on the device.", null, emptyMap())
+        else RouterService.getInstance(context).decide(
             prompt             = text,
             history             = messages.map { InferenceMessage(role = it.role, text = it.text) },
             hasImage            = imageBytes != null,
@@ -257,8 +262,12 @@ fun ChatScreen(appState: AppState, modifier: Modifier = Modifier) {
         fun startLocal(reason: String?) {
             generatingJob = scope.launch {
                 try {
+                    // Benchmark turns (tests/device): each question on its own, with
+                    // the tool list (bench=tools) or without it (bench=notools).
+                    val toolsOn        = bench != "notools"
+                    if (bench != null) android.util.Log.i("AgentLoop", "bench mode=$bench")
                     val systemPrompt   = appState.settings.systemPrompt()
-                    val toolBlock      = ToolRegistry.systemPromptBlock()
+                    val toolBlock      = if (toolsOn) ToolRegistry.systemPromptBlock() else ""
                     val combinedSystem = buildString {
                         if (systemPrompt.isNotBlank()) appendLine(systemPrompt)
                         if (toolBlock.isNotBlank()) appendLine(toolBlock)
@@ -271,7 +280,7 @@ fun ChatScreen(appState: AppState, modifier: Modifier = Modifier) {
                     // "Describe this image." prompt always grounds correctly.
                     // Prepending an explicit grounding cue nudges the model onto the
                     // same reliable path, without changing the displayed bubble text.
-                    val historySource = messages.dropLast(1)
+                    val historySource = if (bench != null) messages.dropLast(1).takeLast(1) else messages.dropLast(1)
                     val inferenceMessages = buildList {
                         if (combinedSystem.isNotBlank())
                             add(InferenceMessage(role = "system", text = combinedSystem))
@@ -343,7 +352,7 @@ fun ChatScreen(appState: AppState, modifier: Modifier = Modifier) {
                     //              ChartImage tokens for any charts.
                     // Direct path: each streamed token arrives as AgentToken.Text,
                     //              giving live streaming UX without chart support.
-                    val stream = if (ToolRegistry.all().isNotEmpty())
+                    val stream = if (toolsOn && ToolRegistry.all().isNotEmpty())
                         runAgentLoop(inferenceMessages, inference, maxTokens, temperature)
                     else
                         inference.chatStream(inferenceMessages, maxTokens, temperature)
@@ -370,6 +379,9 @@ fun ChatScreen(appState: AppState, modifier: Modifier = Modifier) {
                         }
                     }
 
+                    // Mirrors iOS "final reply turn=…"; tests/device/score.py reads answers from it.
+                    android.util.Log.i("AgentLoop", "final reply chars=${sb.length}: " +
+                        sb.toString().take(600).replace("\n", " ⏎ "))
                     messages = messages.dropLast(1) +
                         ChatMessage(
                             role          = "assistant",
@@ -478,7 +490,7 @@ fun ChatScreen(appState: AppState, modifier: Modifier = Modifier) {
         val action = deepLink as? DeepLinkAction.OpenChat ?: return@LaunchedEffect
         action.prefill?.let { inputText = it }
         if (action.autoSend && !action.prefill.isNullOrEmpty()) {
-            sendMessage()
+            sendMessage(bench = action.bench)
         }
         appState.deepLink.value = null
     }
@@ -785,7 +797,7 @@ fun ChatScreen(appState: AppState, modifier: Modifier = Modifier) {
                 }
             } else {
                 IconButton(
-                    onClick  = ::sendMessage,
+                    onClick  = { sendMessage() },
                     enabled  = modelReady && (inputText.isNotBlank() || pendingImageBytes != null),
                 ) {
                     Icon(Icons.Default.Send, contentDescription = "Send",

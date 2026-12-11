@@ -1,0 +1,15 @@
+{"id": "c01", "prompt": "What is the capital of France?", "tools": [], "text": "Paris"}
+{"id": "c02", "prompt": "When is sunset today?", "tools": ["get_sun_times", "get_dawn_dusk"]}
+{"id": "c03", "prompt": "What's my battery level?", "tools": ["get_battery"]}
+{"id": "c04", "prompt": "Turn on the flashlight", "tools": ["toggle_torch"]}
+{"id": "c05", "prompt": "Make a bar chart of apples 5, pears 3, plums 8", "tools": ["plot_bar", "run_python"]}
+{"id": "c06", "prompt": "What are the mean and median of 3, 7, 7, 2, 9?", "tools": ["compute_stats", "run_python"], "numbers": [5.6, 7], "tol": 0.002}
+{"id": "c07", "prompt": "Fit a line to x 1,2,3,4 and y 2,4.1,5.9,8.2", "tools": ["fit_curve", "run_python"], "numbers": [2.04], "tol": 0.002}
+{"id": "c08", "prompt": "Use Python to compute the factorial of 20.", "tools": ["run_python"], "numbers": [2432902008176640000]}
+{"id": "c09", "prompt": "How far is it from Paris to Berlin in kilometers?", "tools": ["compute_geometry", "run_python"], "numbers": [877], "tol": 0.01}
+{"id": "c10", "prompt": "Make a QR code for https://example.com", "tools": ["generate_qr"]}
+{"id": "c11", "prompt": "What phase is the moon in?", "tools": ["get_moon_phase"]}
+{"id": "c12", "prompt": "Use Python with sympy to solve x^2 - 5x + 6 = 0.", "tools": ["run_python"], "numbers": [2, 3]}
+{"id": "c13", "prompt": "What is the capital of Japan?", "tools": [], "text": "Tokyo"}
+{"id": "c14", "prompt": "Text 5551234567 that I'm running late", "tools": ["send_sms"]}
+{"id": "c15", "prompt": "Show me where I am on a map", "tools": ["show_map"]}

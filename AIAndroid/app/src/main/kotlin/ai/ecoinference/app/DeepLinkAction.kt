@@ -6,6 +6,9 @@ sealed class DeepLinkAction {
         val prefill:      String? = null,
         val autoSend:     Boolean = false,
         val systemPrompt: String? = null,
+        /** "tools" or "notools" for benchmark runs (tests/device): the question
+         *  stays on the phone, and "notools" gives the model no tools. */
+        val bench:        String? = null,
     ) : DeepLinkAction()
 
     object OpenModels   : DeepLinkAction()
