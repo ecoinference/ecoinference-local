@@ -91,11 +91,10 @@ What the switch does (the deep link's `bench=` parameter, in both apps):
   auto-run. It answers from its own knowledge and arithmetic.
 - **`bench=tools`** is normal use: the full tool list, and the model decides for itself
   whether to call one.
-- **Memory.** Android answers each benchmark question on its own, with no earlier turns. The
-  iPhone starts the model's memory fresh when the mode changes, then keeps one conversation
-  for the rest of the run, clearing it near the context limit as in normal use (resetting
-  before every question is unreliable on iOS; see
-  [ENGINEERING_NOTES.md §2](../../docs/ENGINEERING_NOTES.md)).
+- **Memory.** Both apps answer each benchmark question on its own, with no earlier turns.
+  (An earlier version kept one conversation on the iPhone; long step-by-step answers
+  overflowed the model's 4,096-token memory before the app noticed, and every later reply
+  was junk.)
 
 ## Energy on the iPhone
 

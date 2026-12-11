@@ -570,12 +570,14 @@ struct ChatView: View {
     private func runLocal(text: String, image: UIImage?, systemOverride: String?,
                           targetId: UUID, turnIndex: Int, bench: String? = nil) {
         // ── Benchmark mode (tests/device) ─────────────────────────────────────
-        // Switching between normal chat, bench=tools and bench=notools starts the
-        // model's memory fresh, so each mode gets its own system prompt: with the
-        // tool list, or (notools) without it. Within a mode the conversation
-        // carries on, as in normal use, with the usual clearing near the limit.
+        // Every benchmark question starts the model's memory fresh, with the tool
+        // list (bench=tools) or without it (bench=notools), as on Android. Letting
+        // the conversation carry on failed: on 2026-12-11 nine long LaTeX answers
+        // overflowed the 4,096-token context while the chars/3.5 estimate still
+        // read ~2,400 tokens, and the next 31 replies were junk ("Laptop سیستم").
+        // Leaving bench mode also starts fresh, so normal chat gets its tools back.
         let toolsOn = bench != "notools"
-        if bench != benchMode {
+        if bench != nil || bench != benchMode {
             dlog("bench mode=\(bench ?? "off") (was \(benchMode ?? "off")) — starting the model's memory fresh")
             benchMode = bench
             inferenceHistory = []
@@ -780,8 +782,9 @@ struct ChatView: View {
                 if response.count != untrimmed {
                     dlog("final reply: cut a repetition loop (\(untrimmed) → \(response.count) chars)")
                 }
-                // Up to 600 characters: tests/device/score.py reads answers from this line.
-                dlog("final reply turn=\(turnIndex) chars=\(response.count): \(response.prefix(600).replacingOccurrences(of: "\n", with: " ⏎ "))")
+                // The whole reply (up to 8,000 characters): tests/device/score.py reads
+                // answers from this line, and worked maths answers put the result last.
+                dlog("final reply turn=\(turnIndex) chars=\(response.count): \(response.prefix(8000).replacingOccurrences(of: "\n", with: " ⏎ "))")
                 taskHistory.append(InferenceMessage(role: "assistant", text: response))
                 if memoryCleared {
                     // After the history entry, so the note isn't fed back to the model.

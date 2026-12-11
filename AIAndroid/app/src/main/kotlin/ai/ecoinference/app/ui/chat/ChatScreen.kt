@@ -379,9 +379,14 @@ fun ChatScreen(appState: AppState, modifier: Modifier = Modifier) {
                         }
                     }
 
-                    // Mirrors iOS "final reply turn=…"; tests/device/score.py reads answers from it.
-                    android.util.Log.i("AgentLoop", "final reply chars=${sb.length}: " +
-                        sb.toString().take(600).replace("\n", " ⏎ "))
+                    // Mirrors iOS "final reply turn=…"; tests/device/score.py reads answers
+                    // from it. logcat cuts lines at ~4 KB, so a long reply continues on
+                    // "final reply cont:" lines, which the scorer joins back on.
+                    val flat = sb.toString().take(8000).replace("\n", " ⏎ ")
+                    flat.chunked(1000).forEachIndexed { i, part ->
+                        android.util.Log.i("AgentLoop",
+                            if (i == 0) "final reply chars=${sb.length}: $part" else "final reply cont: $part")
+                    }
                     messages = messages.dropLast(1) +
                         ChatMessage(
                             role          = "assistant",
