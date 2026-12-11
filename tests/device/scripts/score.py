@@ -37,6 +37,7 @@ ANDROID_LINE = re.compile(r"^\d\d-\d\d \d\d:\d\d:\d\d\.\d+\s+\d+\s+\d+ \w (\w+)\
 START = re.compile(r"^send\(\) (?:router )?tier=(\w+)")          # one per question, both platforms
 TOOL = re.compile(r"^(?:tool call iter=\d+ name=|Parsed → name=)(\w+)")
 REPLY = re.compile(r"^final reply (?:turn=\d+ )?chars=\d+: (.*)$")
+REPLY_CONT = re.compile(r"^final reply cont: (.*)$")          # Android splits long replies
 
 
 def read_turns(path, start_line=0):
@@ -61,6 +62,8 @@ def read_turns(path, start_line=0):
                 turns[-1]["tools"].append(t.group(1))
             elif turns and (r := REPLY.match(msg)) and turns[-1]["reply"] is None:
                 turns[-1]["reply"] = r.group(1).replace(" ⏎ ", "\n")
+            elif turns and (r := REPLY_CONT.match(msg)) and turns[-1]["reply"] is not None:
+                turns[-1]["reply"] += r.group(1).replace(" ⏎ ", "\n")
     return turns
 
 

@@ -23,7 +23,8 @@ ANDROID_LOG = """\
 12-10 10:00:04.000  1234  1234 I AgentLoop: final reply chars=30: The mean is 5.6 and the median is 7.
 12-10 10:00:05.100  1234  1234 I Router  : send() tier=LOCAL reason=z text=Fit
 12-10 10:00:05.500  1234  1234 D AgentLoop: Parsed → name=fit_curve  args={}
-12-10 10:00:09.000  1234  1234 I AgentLoop: final reply chars=30: y = 2.04x − 0.05 (R² 0.998)
+12-10 10:00:09.000  1234  1234 I AgentLoop: final reply chars=30: y = 2.04x − 0.05
+12-10 10:00:09.000  1234  1234 I AgentLoop: final reply cont:  (R² 0.998)
 """
 
 
@@ -51,6 +52,7 @@ class ScoreTests(unittest.TestCase):
         self.assertEqual([t["tier"] for t in turns], ["local", "local"])
         self.assertEqual(turns[1]["tools"], ["fit_curve"])
         self.assertEqual(turns[0]["reply"], "The mean is 5.6 and the median is 7.")
+        self.assertEqual(turns[1]["reply"], "y = 2.04x − 0.05 (R² 0.998)")
 
     def test_numbers_with_thousands_and_unicode_minus(self):
         self.assertEqual(score.numbers_in("2,432,902,008,176,640,000 and −204, then 3, 7"),
