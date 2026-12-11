@@ -1,7 +1,0 @@
-Make a bar chart of apples 5, pears 3, plums 8
-Use Python to compute the factorial of 20.
-Use Python and matplotlib to plot sin(x) from 0 to 2 pi.
-Use Python with numpy to find the mean and standard deviation of 4, 8, 15, 16, 23, 42.
-Use Python with pandas to make a table of the numbers 1 to 5 and their squares, and give the sum of the squares.
-Run this Python code: print(1/0)
-What is the capital of France?

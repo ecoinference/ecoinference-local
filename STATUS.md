@@ -32,6 +32,21 @@ work:
 
 ## Repository
 
+### 2026-12-10 — Device scoring and a tools-on vs tools-off maths benchmark
+- `tests/device/scripts/score.py` scores a run from the app log (iPhone app.log or Android
+  logcat): PASS/FAIL per prompt with the reason, tool use and on-device counts, optional
+  CSV row. Prompt sets are now JSONL with expected tools, numbers or text; unit-tested
+  (`test_score.py`).
+- New `prompts/maths.jsonl`: 40 questions with exact answers (computed in Python), none
+  mentioning Python.
+- **App change, both platforms:** the chat deep link takes `bench=tools|notools`. Bench
+  turns skip the router (always local); `notools` drops the tool list from the system
+  prompt and runs no tools or auto-run. Android answers each bench question alone; iOS
+  starts fresh when the mode changes, then keeps one conversation. The iOS "final reply"
+  log line now keeps 600 characters (was 160) and Android logs the same line, so both can
+  be scored. iOS unit tests (79) and the Android build and unit tests pass; **not yet run
+  on a phone.**
+
 ### 2026-12-10 — Device prompt sets in the repo
 - `tests/device/`: the Python (7), chat (15) and energy (13) prompt sets used on the iPhone
   and Xiaomi, with expected answers, the deep-link run scripts for both phones (device IDs

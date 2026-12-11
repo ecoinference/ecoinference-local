@@ -1,0 +1,7 @@
+{"id": "py01", "prompt": "Make a bar chart of apples 5, pears 3, plums 8", "tools": ["plot_bar", "run_python"]}
+{"id": "py02", "prompt": "Use Python to compute the factorial of 20.", "tools": ["run_python"], "numbers": [2432902008176640000]}
+{"id": "py03", "prompt": "Use Python and matplotlib to plot sin(x) from 0 to 2 pi.", "tools": ["run_python", "plot_line"]}
+{"id": "py04", "prompt": "Use Python with numpy to find the mean and standard deviation of 4, 8, 15, 16, 23, 42.", "tools": ["run_python", "compute_stats"], "numbers": [18], "any_numbers": [12.3153, 13.4907], "tol": 0.002}
+{"id": "py05", "prompt": "Use Python with pandas to make a table of the numbers 1 to 5 and their squares, and give the sum of the squares.", "tools": ["run_python"], "numbers": [55]}
+{"id": "py06", "prompt": "Run this Python code: print(1/0)", "tools": ["run_python"], "text": "zero|ZeroDivision"}
+{"id": "py07", "prompt": "What is the capital of France?", "tools": [], "text": "Paris"}

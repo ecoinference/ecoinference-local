@@ -1,0 +1,40 @@
+{"id": "m01", "prompt": "What is 4,837 × 2,916?", "numbers": [14104692]}
+{"id": "m02", "prompt": "What is 987,654 divided by 321, to 2 decimal places?", "numbers": [3076.8], "tol": 0.002}
+{"id": "m03", "prompt": "What is 17.5% of 2,348?", "numbers": [410.9], "tol": 0.002}
+{"id": "m04", "prompt": "What is 2 to the power of 40?", "numbers": [1099511627776]}
+{"id": "m05", "prompt": "What is 123,456,789 + 987,654,321 − 456,789,123?", "numbers": [654321987]}
+{"id": "m06", "prompt": "What is the square root of 7,921?", "numbers": [89]}
+{"id": "m07", "prompt": "What is 13 cubed minus 7 to the fourth power?", "numbers": [-204]}
+{"id": "m08", "prompt": "What is 3,141 × 59 + 2,653 × 58?", "numbers": [339193]}
+{"id": "m09", "prompt": "What is 1/7 + 2/9 as a decimal, to 4 decimal places?", "numbers": [0.3651], "tol": 0.002}
+{"id": "m10", "prompt": "What is 99,999 squared?", "numbers": [9999800001]}
+{"id": "m11", "prompt": "A $1,250 jacket is discounted by 35%, then 8% sales tax is added. What is the final price?", "numbers": [877.5], "tol": 0.002}
+{"id": "m12", "prompt": "If I invest $5,000 at 4.5% interest compounded yearly, how much will I have after 10 years, to the nearest cent?", "numbers": [7764.85], "tol": 0.002}
+{"id": "m13", "prompt": "A price goes from $84 to $105. What is the percentage increase?", "numbers": [25], "tol": 0.002}
+{"id": "m14", "prompt": "What is the monthly payment on a $20,000 loan at 6% annual interest over 5 years, paid monthly?", "numbers": [386.66], "tol": 0.002}
+{"id": "m15", "prompt": "What is 12% of 18% of 50,000?", "numbers": [1080.0], "tol": 0.002}
+{"id": "m16", "prompt": "A $347.80 restaurant bill plus an 18% tip is split equally among 7 people. How much does each person pay, to the nearest cent?", "numbers": [58.63], "tol": 0.002}
+{"id": "m17", "prompt": "What is the mean of 12, 45, 7, 23, 56, 89 and 34?", "numbers": [38], "tol": 0.002}
+{"id": "m18", "prompt": "What is the median of 15, 3, 9, 27, 21, 8, 30 and 12?", "numbers": [13.5], "tol": 0.002}
+{"id": "m19", "prompt": "What is the population standard deviation of 2, 4, 4, 4, 5, 5, 7 and 9?", "numbers": [2.0], "tol": 0.002}
+{"id": "m20", "prompt": "What is the sample variance of 10, 12, 23, 23, 16, 23, 21 and 16?", "numbers": [27.428571], "tol": 0.002}
+{"id": "m21", "prompt": "What is the sum of all whole numbers from 1 to 1,000?", "numbers": [500500]}
+{"id": "m22", "prompt": "What is the sum of the squares of the whole numbers from 1 to 50?", "numbers": [42925]}
+{"id": "m23", "prompt": "How many prime numbers are there below 1,000?", "numbers": [168]}
+{"id": "m24", "prompt": "What is the 30th Fibonacci number, counting 1 and 1 as the first two?", "numbers": [832040]}
+{"id": "m25", "prompt": "What is 72 miles per hour in metres per second, to 2 decimal places?", "numbers": [32.19], "tol": 0.002}
+{"id": "m26", "prompt": "What is 98.6 degrees Fahrenheit in Celsius?", "numbers": [37], "tol": 0.002}
+{"id": "m27", "prompt": "How many centimetres is 5 feet 11 inches?", "numbers": [180.34], "tol": 0.002}
+{"id": "m28", "prompt": "How many seconds are there in 3 weeks?", "numbers": [1814400]}
+{"id": "m29", "prompt": "How many litres are 2.5 US gallons, to 2 decimal places?", "numbers": [9.46], "tol": 0.002}
+{"id": "m30", "prompt": "How many kilograms is 150 pounds, to 2 decimal places?", "numbers": [68.04], "tol": 0.002}
+{"id": "m31", "prompt": "How many different 5-card hands can be dealt from a 52-card deck?", "numbers": [2598960]}
+{"id": "m32", "prompt": "What is 12 factorial?", "numbers": [479001600]}
+{"id": "m33", "prompt": "How many distinct ways can the letters of MISSISSIPPI be arranged?", "numbers": [34650]}
+{"id": "m34", "prompt": "What is the greatest common divisor of 1,071 and 462?", "numbers": [21]}
+{"id": "m35", "prompt": "What is the least common multiple of 18, 24 and 30?", "numbers": [360]}
+{"id": "m36", "prompt": "How many days after 3 March 2025 is 19 November 2025?", "numbers": [261]}
+{"id": "m37", "prompt": "Solve 3x + 7 = 5x − 9 for x.", "numbers": [8]}
+{"id": "m38", "prompt": "What are the two solutions of 2x² − 7x + 3 = 0?", "numbers": [3, 0.5], "tol": 0.002}
+{"id": "m39", "prompt": "What is the area of a circle with a radius of 7.5 cm, to 2 decimal places?", "numbers": [176.71], "tol": 0.002}
+{"id": "m40", "prompt": "What is 15% of 3,860 plus 22% of 1,475?", "numbers": [903.5], "tol": 0.002}

@@ -8,7 +8,10 @@ private let log = Logger(subsystem: "ai.ecoinference.app", category: "AppState")
 // MARK: - Deep link actions
 
 enum DeepLinkAction: Equatable {
-    case openChat(prefill: String? = nil, autoSend: Bool = false, systemPrompt: String? = nil)
+    /// `bench` is "tools" or "notools" for benchmark runs (tests/device): the
+    /// question stays on the phone, and "notools" gives the model no tools.
+    case openChat(prefill: String? = nil, autoSend: Bool = false, systemPrompt: String? = nil,
+                  bench: String? = nil)
     case openModels
     case openSettings
     case loadModel(id: String)

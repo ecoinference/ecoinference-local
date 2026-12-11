@@ -49,6 +49,7 @@ class MainActivity : ComponentActivity() {
                 prefill      = uri.getQueryParameter("message"),
                 autoSend     = uri.getQueryParameter("send") == "1",
                 systemPrompt = uri.getQueryParameter("system"),
+                bench        = uri.getQueryParameter("bench")?.takeIf { it == "tools" || it == "notools" },
             )
             "models" -> {
                 if (path.startsWith("/load")) {

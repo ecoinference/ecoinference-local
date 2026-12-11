@@ -51,6 +51,8 @@ struct ChatView: View {
     // Tracks every turn including intermediate tool-call exchanges so the
     // engine's KV-cache committedMessageCount stays in sync.
     @State private var inferenceHistory: [InferenceMessage] = []
+    /// The `bench=` mode the model's current memory was started in (nil = normal chat).
+    @State private var benchMode: String? = nil
 
     // ── Image attachment state ────────────────────────────────────────────────
     @State private var pendingImage: UIImage?   = nil
@@ -157,10 +159,10 @@ struct ChatView: View {
         .onChange(of: appState.deepLink) { _, action in
             guard let action else { return }
             switch action {
-            case .openChat(let prefill, let autoSend, let system):
+            case .openChat(let prefill, let autoSend, let system, let bench):
                 if let prefill { inputText = prefill }
                 if autoSend, let prefill, !prefill.isEmpty {
-                    send(text: prefill, systemOverride: system)
+                    send(text: prefill, systemOverride: system, bench: bench)
                 }
             case .backgroundInfer(let prompt, let callback):
                 runBackgroundInfer(prompt: prompt, callbackURL: callback)
@@ -504,7 +506,8 @@ struct ChatView: View {
 
     // MARK: - Normal chat send
 
-    private func send(text: String, image: UIImage? = nil, systemOverride: String? = nil) {
+    private func send(text: String, image: UIImage? = nil, systemOverride: String? = nil,
+                      bench: String? = nil) {
         guard modelReady else { return }
         userRequestedStop = false
 
@@ -515,12 +518,17 @@ struct ChatView: View {
         dlog("send() turn=\(turnIndex) text=\(text.prefix(60)) hasImage=\(image != nil)")
 
         // ── Router decision (before mutating messages/history) ─────────────────
-        let decision = RouterService.shared.decide(
-            prompt:             text,
-            history:            inferenceHistory,
-            hasImage:           image != nil,
-            localSupportsImage: appState.imageInputEnabled
-        )
+        // A benchmark turn (tests/device, `bench=` in the deep link) always stays
+        // on the phone: it measures the local model, not the router.
+        let decision = bench != nil
+            ? RouterService.Decision(tier: .local, reason: "Benchmark run (\(bench!)) — kept on the device.",
+                                     ruleId: nil, facts: [:])
+            : RouterService.shared.decide(
+                prompt:             text,
+                history:            inferenceHistory,
+                hasImage:           image != nil,
+                localSupportsImage: appState.imageInputEnabled
+            )
         chatLog.info("  router tier=\(decision.tier.rawValue) rule=\(decision.ruleId ?? "default")")
         dlog("send() router tier=\(decision.tier.rawValue) reason=\(decision.reason)")
 
@@ -552,7 +560,7 @@ struct ChatView: View {
         }
 
         runLocal(text: text, image: image, systemOverride: systemOverride,
-                 targetId: assistantMsg.id, turnIndex: turnIndex)
+                 targetId: assistantMsg.id, turnIndex: turnIndex, bench: bench)
     }
 
     /// The on-device generation path for one user turn — the assistant
@@ -560,7 +568,20 @@ struct ChatView: View {
     /// `streamingId`/`isGenerating` set. Called by `send()` for local-tier
     /// turns and by `sendToCloud()` when the cloud call fails or stalls.
     private func runLocal(text: String, image: UIImage?, systemOverride: String?,
-                          targetId: UUID, turnIndex: Int) {
+                          targetId: UUID, turnIndex: Int, bench: String? = nil) {
+        // ── Benchmark mode (tests/device) ─────────────────────────────────────
+        // Switching between normal chat, bench=tools and bench=notools starts the
+        // model's memory fresh, so each mode gets its own system prompt: with the
+        // tool list, or (notools) without it. Within a mode the conversation
+        // carries on, as in normal use, with the usual clearing near the limit.
+        let toolsOn = bench != "notools"
+        if bench != benchMode {
+            dlog("bench mode=\(bench ?? "off") (was \(benchMode ?? "off")) — starting the model's memory fresh")
+            benchMode = bench
+            inferenceHistory = []
+            InferenceService.shared.resetConversation()
+        }
+
         // ── Build inferenceHistory for this turn ──────────────────────────────
         if inferenceHistory.isEmpty {
             // First turn of the conversation: inject system prompt + tool block
@@ -568,7 +589,7 @@ struct ChatView: View {
             if let sys = systemOverride ?? SettingsService.shared.systemPrompt, !sys.isEmpty {
                 systemParts.append(sys)
             }
-            let toolBlock = ToolRegistry.shared.buildSystemPromptBlock()
+            let toolBlock = toolsOn ? ToolRegistry.shared.buildSystemPromptBlock() : ""
             if !toolBlock.isEmpty { systemParts.append(toolBlock) }
             if !systemParts.isEmpty {
                 inferenceHistory.append(InferenceMessage(role: "system",
@@ -635,7 +656,7 @@ struct ChatView: View {
                     response = try inference.chat(messages: taskHistory)
                 }
                 chatLog.info("  chat() turn=\(turnIndex) chars=\(response.count)")
-                if ToolRegistry.shared.find("run_python") != nil,
+                if toolsOn, ToolRegistry.shared.find("run_python") != nil,
                    let call = AgentLoop.autoRunPythonCall(userText: text, reply: response) {
                     dlog("no tool call but the user asked for Python — running the reply's python block")
                     response = call
@@ -643,7 +664,7 @@ struct ChatView: View {
 
                 // ── Agentic tool loop ─────────────────────────────────────────
                 for iteration in 0..<AgentLoop.maxIterations {
-                    guard AgentLoop.hasToolCall(response) else { break }
+                    guard toolsOn, AgentLoop.hasToolCall(response) else { break }
                     guard let toolCall = AgentLoop.parse(response) else {
                         // Tool-call tag present but unparseable after all repair
                         // attempts — never show the raw <tool_call>/JSON fragment
@@ -731,7 +752,7 @@ struct ChatView: View {
                 // If the loop hit the iteration cap while the model still wanted
                 // to call another tool, don't let the raw tool-call fragment
                 // reach the chat bubble — force one more no-more-tools turn.
-                if AgentLoop.hasToolCall(response) {
+                if toolsOn, AgentLoop.hasToolCall(response) {
                     chatLog.info("  tool budget exhausted after \(AgentLoop.maxIterations) iterations — forcing final turn")
                     taskHistory.append(InferenceMessage(role: "assistant", text: response))
                     taskHistory.append(InferenceMessage(role: "user", text: AgentLoop.budgetExhaustedNudge))
@@ -759,7 +780,8 @@ struct ChatView: View {
                 if response.count != untrimmed {
                     dlog("final reply: cut a repetition loop (\(untrimmed) → \(response.count) chars)")
                 }
-                dlog("final reply turn=\(turnIndex) chars=\(response.count): \(response.prefix(160).replacingOccurrences(of: "\n", with: " ⏎ "))")
+                // Up to 600 characters: tests/device/score.py reads answers from this line.
+                dlog("final reply turn=\(turnIndex) chars=\(response.count): \(response.prefix(600).replacingOccurrences(of: "\n", with: " ⏎ "))")
                 taskHistory.append(InferenceMessage(role: "assistant", text: response))
                 if memoryCleared {
                     // After the history entry, so the note isn't fed back to the model.
