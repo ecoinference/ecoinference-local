@@ -260,6 +260,23 @@ simulator screenshots, so layout-overflow bugs are just as findable there as in 
 
 ## Performance reference
 
+### Current test phones (E2B, GPU)
+
+| Device | Time to first token | Decode | Router embedding | Source |
+|---|---|---|---|---|
+| iPhone 15 Pro | not measured per reply (see below) | 25–32 tokens/s on replies over ~30 tokens | median 18.6 ms | App log, early December 2026; router from `AIiOSDeviceTests` |
+| Xiaomi 24030PN60G | 0.6–1.6 s | about 19–20 chunks/s | median 9 ms | `AgentLoop` `benchmark:` lines, 2026-12-05; router from `RouterOnDeviceCorpusTest` |
+
+- Short replies (under ~10 tokens) often decode at 6–15 tokens/s because fixed overhead
+  dominates; quote the long-reply figure.
+- Android reports *chunks* (streaming callbacks), not tokens; a chunk is usually one token
+  but can be more, so the two rows are close but not strictly comparable.
+- iOS's `litert_lm_conversation_get_benchmark_info` gives one time-to-first-token for the
+  whole conversation (about 11–12 s, the same on every turn), so it isn't a per-reply figure.
+- Prompt sets for repeat runs, with expected answers: [`tests/device/`](../tests/device/).
+
+### Lenovo TB336FU (older low-end tablet)
+
 Measured on the **Lenovo TB336FU** (Mali-G57 MC2), E2B:
 
 | Backend | TTFT | Decode | App PSS | Device free |

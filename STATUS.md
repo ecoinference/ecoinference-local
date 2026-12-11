@@ -32,6 +32,15 @@ work:
 
 ## Repository
 
+### 2026-12-10 — Device prompt sets in the repo
+- `tests/device/`: the Python (7), chat (15) and energy (13) prompt sets used on the iPhone
+  and Xiaomi, with expected answers, the deep-link run scripts for both phones (device IDs
+  now come from environment variables) and the iPhone energy sampler. They had lived only in
+  a scratch folder, which a reboot wiped; recovered from the session transcript.
+- `docs/DEVICE_TESTING.md` performance reference now has the iPhone 15 Pro and Xiaomi rows
+  (E2B: 25–32 tokens/s on the iPhone; 0.6–1.6 s to first token and ~19–20 chunks/s on the
+  Xiaomi), not just the old Lenovo tablet.
+
 ### 2026-12-06 — Issues turned on
 - GitHub Issues are enabled; README, CONTRIBUTING and FORKING say so. Security reports still go
   privately via SECURITY.md. Released `mobile-v1.1.0` (tag on 531ee20, GitHub Release with
