@@ -208,6 +208,6 @@ green run doesn't prove a feature works end-to-end — see
 
 ---
 
-*A reminder, since it's the thing people most often miss: **this project takes no pull
-requests.** Fork it instead — [FORKING.md](FORKING.md). The code is [MIT](LICENSE); it's yours
-to take.*
+*A reminder: **pull requests and issues are welcome** — see [CONTRIBUTING.md](CONTRIBUTING.md).
+Or fork it and go your own way — [FORKING.md](FORKING.md). The code is [MIT](LICENSE); it's
+yours to take.*
